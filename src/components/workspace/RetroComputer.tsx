@@ -12,7 +12,7 @@ export function RetroComputer({ animate }: { animate: boolean }) {
   return (
     <div
       data-workspace-hover
-      className="relative cursor-pointer"
+      className="relative"
       style={{ aspectRatio: `${width} / ${height}` }}
       onClick={() => workspaceStore.acknowledge()}
     >

@@ -7,6 +7,8 @@ import type { SectionId } from "./workspaceStore";
 export interface ScreenContent {
   title: string;
   lines: string[];
+  /** Lines shown once the typing has finished, when they differ from `lines`. */
+  finalLines?: string[];
 }
 
 /** Everything shown on the CRT is derived from src/data, never typed by hand. */
@@ -26,7 +28,7 @@ export function getScreenContent(section: SectionId): ScreenContent {
         title: "SKILLS DATABASE",
         lines: skillCategories.map((c) =>
           c.skills.length > 0
-            ? `${c.title.toUpperCase()}: ${c.skills.length}`
+            ? `${c.title.toUpperCase()}: ${c.skills.length}\u00a0LISTED`
             : `${c.title.toUpperCase()}: PREPARING`,
         ),
       };
@@ -44,7 +46,7 @@ export function getScreenContent(section: SectionId): ScreenContent {
         certifications.filter((c) => c.status === "in-progress").length;
       return {
         title: "CREDENTIALS DATABASE",
-        lines: [`COMPLETED: ${done}`, `IN PROGRESS: ${open}`],
+        lines: [`COMPLETED: ${done}`, `COURSES IN PROGRESS: ${open}`],
       };
     }
     case "contact":
@@ -61,6 +63,10 @@ export function getScreenContent(section: SectionId): ScreenContent {
         lines: [
           `WELCOME TO ${profile.firstName.toUpperCase()}'S DIGITAL WORKSPACE`,
           "LOADING PORTFOLIO...",
+        ],
+        finalLines: [
+          `WELCOME TO ${profile.firstName.toUpperCase()}'S DIGITAL WORKSPACE`,
+          "PORTFOLIO LOADED",
         ],
       };
   }

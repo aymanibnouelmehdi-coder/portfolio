@@ -28,9 +28,9 @@
 
 .crt-text {
   position: relative;
-  padding: 9cqw 8cqw;
-  font-size: max(9px, 4.7cqw);
-  line-height: 1.55;
+  padding: 7cqw 7cqw;
+  font-size: max(9px, 4.4cqw);
+  line-height: 1.5;
   letter-spacing: 0.04em;
   text-shadow: 0 0 6px rgba(150, 240, 170, 0.55);
   overflow-wrap: anywhere;
