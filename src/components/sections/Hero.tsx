@@ -1,33 +1,16 @@
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { cvConfig, profile } from "../../data/profile";
-import { SceneFallback } from "../three/SceneFallback";
-
-const HeroScene = lazy(() => import("../three/HeroScene"));
-
-function detectWebGL() {
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
+const DigitalWorkspace = lazy(() => import("../workspace/DigitalWorkspace"));
 
 export function Hero() {
   const reduce = useReducedMotion();
   const hasCv = cvConfig.isAvailable && Boolean(profile.cvUrl);
-  const [webgl] = useState(detectWebGL);
-  const motionReady = reduce !== null;
-  const showScene = motionReady && webgl && reduce === false;
-  const sceneNote = !motionReady
-    ? "A study model of a system taken apart."
-    : showScene
-      ? "A study model. Move the pointer over it."
-      : !webgl
-        ? "A still drawing — WebGL is not available in this browser."
-        : "A still drawing, shown because motion is reduced.";
+  const sceneNote =
+    reduce === true
+      ? "A still view, shown because motion is reduced."
+      : "A 2D desk scene. Move the pointer over it.";
 
   return (
     <section id="hero" className="relative overflow-hidden" aria-labelledby="hero-title">
@@ -109,14 +92,10 @@ export function Hero() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.9, delay: 0.1 }}
         >
-          <div className="relative h-[280px] sm:h-[380px] lg:h-[460px]">
-            {showScene ? (
-              <Suspense fallback={<SceneFallback />}>
-                <HeroScene />
-              </Suspense>
-            ) : (
-              <SceneFallback />
-            )}
+          <div className="mx-auto w-full max-w-[380px] sm:max-w-[460px] lg:max-w-[520px]">
+            <Suspense fallback={<div className="aspect-square w-full" aria-hidden="true" />}>
+              <DigitalWorkspace />
+            </Suspense>
           </div>
           <p className="text-center font-mono text-[11px] tracking-wide text-faint">{sceneNote}</p>
         </motion.div>
