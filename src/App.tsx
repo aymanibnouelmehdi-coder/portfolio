@@ -7,6 +7,7 @@ import { Projects } from "./components/sections/Projects";
 import { Certifications } from "./components/sections/Certifications";
 import { Contact } from "./components/sections/Contact";
 import { Footer } from "./components/sections/Footer";
+import { WorkspaceDock } from "./components/workspace/WorkspaceDock";
 
 function App() {
   return (
@@ -28,6 +29,7 @@ function App() {
           <Contact />
         </main>
         <Footer />
+        <WorkspaceDock />
       </div>
     </ThemeProvider>
   );
