@@ -3,15 +3,30 @@
  * Update this file to change your identity across the whole site.
  */
 
+export const cvConfig = {
+  filePath: "/documents/Ayman_Ibnou_El_Mehdi_CV.pdf",
+  fileName: "Ayman_Ibnou_El_Mehdi_CV.pdf",
+  isAvailable: false,
+  unavailableMessage: "CV coming soon",
+};
+
+export const linkedInPost = {
+  embedUrl: "https://www.linkedin.com/embed/feed/update/urn:li:share:7444145895564124160",
+  shareUrl: "https://www.linkedin.com/posts/ayman-ibnou-el-mehdi-35647a3b2_7444145895564124160",
+  title: "LinkedIn post by Ayman Ibnou El Mehdi",
+};
+
 export const profile = {
-  name: "Your Name",
-  firstName: "Your",
+  name: "Ayman Ibnou El Mehdi",
+  firstName: "Ayman",
   role: "IT Student",
   headline: "IT Student | Aspiring Cybersecurity Professional",
   location: "Morocco",
-  email: "your.email@example.com",
-  github: "https://github.com/yourusername",
-  linkedin: "https://www.linkedin.com/in/yourusername",
+  email: "",
+  github: "https://github.com/aymanibnouelmehdi-coder",
+  githubRepo: "https://github.com/aymanibnouelmehdi-coder/portfolio",
+  linkedin: "https://www.linkedin.com/in/ayman-ibnou-el-mehdi-35647a3b2/",
+  linkedinPost: linkedInPost.shareUrl,
   bio: "I'm an IT student passionate about building strong technical foundations in programming, databases, and networking — with a clear goal to specialize in cybersecurity. I'm currently learning C++, Python, and networking fundamentals, and I document my progress through practical projects.",
   about: {
     journey: [
@@ -26,11 +41,10 @@ export const profile = {
       "Specialize in cybersecurity, with a focus on security automation and offensive security.",
       "Contribute to security research and open-source security tooling.",
     ],
-    // Academic background — placeholders, update when known.
     education: {
-      institution: "Your University Name",
-      degree: "Bachelor's in Information Technology",
-      period: "20XX — 20XX",
+      institution: "Academic details available upon request",
+      degree: "Information Technology studies",
+      period: "In progress",
       subjects: [
         "Programming Fundamentals (C, C++)",
         "Database Systems (SQL, Oracle)",
@@ -38,14 +52,20 @@ export const profile = {
         "Computer Architecture",
         "Operating Systems",
       ],
-      achievements: ["Placeholder — add academic achievements here."],
+      achievements: ["Academic achievements will be added here as they are completed."],
     },
   },
-  // Downloadable CV — set to the actual file path when available.
-  cvUrl: null as string | null,
+  cvUrl: cvConfig.isAvailable ? cvConfig.filePath : "",
 };
 
 export const socialLinks = [
   { label: "GitHub", href: profile.github, icon: "github" as const },
   { label: "LinkedIn", href: profile.linkedin, icon: "linkedin" as const },
 ];
+
+export const linkedInPostEmbed = {
+  url: linkedInPost.embedUrl,
+  title: linkedInPost.title,
+  height: 638,
+  width: 504,
+};

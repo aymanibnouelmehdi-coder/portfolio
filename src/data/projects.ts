@@ -7,6 +7,7 @@ export type Project = {
   techStack: string[];
   category: "programming" | "software-development" | "database" | "networking" | "cybersecurity";
   status: "completed" | "in-progress" | "planned";
+  placeholder: boolean;
   links: {
     github?: string;
     demo?: string;
@@ -19,41 +20,45 @@ export type Project = {
 export const projects: Project[] = [
   {
     id: "placeholder-1",
-    title: "Placeholder Project — Programming Fundamentals",
-    description: "A small project demonstrating C or C++ fundamentals, such as data structures, algorithms, or a console application.",
-    problem: "To apply programming concepts in a practical, self-contained example.",
+    title: "Programming fundamentals exercise",
+    description:
+      "Reserved for a small C or C++ exercise — data structures, algorithms, or a console program. The write-up and repository will replace this note once the work exists.",
+    problem: "Apply programming concepts in a practical, self-contained example.",
     solution: "",
     techStack: ["C", "C++"],
     category: "programming",
     status: "planned",
-    links: {
-      github: "",
-    },
-    whatILearned: ["Placeholder — describe the concepts practiced."],
+    placeholder: true,
+    links: {},
+    whatILearned: [],
   },
   {
     id: "placeholder-2",
-    title: "Placeholder Project — Python Automation Script",
-    description: "A Python script automating a repetitive task for learning scripting and automation basics.",
-    problem: "Streamlining a manual process using Python.",
+    title: "Python automation script",
+    description:
+      "Reserved for a Python script that automates a real repetitive task. This entry is a placeholder, not a finished project.",
+    problem: "Streamline a manual process using Python.",
     solution: "",
     techStack: ["Python"],
     category: "software-development",
     status: "planned",
-    links: { github: "" },
-    whatILearned: ["Placeholder — list skills gained."],
+    placeholder: true,
+    links: {},
+    whatILearned: [],
   },
   {
     id: "placeholder-3",
-    title: "Placeholder Project — Database Design",
-    description: "A SQL/Oracle project designing and querying a relational database for a small application.",
-    problem: "Modeling data for a specific domain and implementing queries.",
+    title: "Relational database design",
+    description:
+      "Reserved for a SQL or Oracle project: a small schema, the queries that matter, and the modeling decisions behind them.",
+    problem: "Model data for a specific domain and implement queries.",
     solution: "",
     techStack: ["SQL", "Oracle"],
     category: "database",
     status: "planned",
-    links: { github: "" },
-    whatILearned: ["Placeholder — note design decisions."],
+    placeholder: true,
+    links: {},
+    whatILearned: [],
   },
 ];
 
@@ -61,31 +66,31 @@ export const projectCategories = [
   {
     id: "programming" as const,
     title: "Programming",
-    description: "C, C++, Python projects focused on algorithms and data structures.",
+    description: "C, C++, and Python work focused on fundamentals.",
     icon: "code" as const,
   },
   {
     id: "software-development" as const,
-    title: "Software Development",
-    description: "Application projects and scripting.",
+    title: "Software",
+    description: "Small applications and scripts.",
     icon: "puzzle" as const,
   },
   {
     id: "database" as const,
-    title: "Database Projects",
-    description: "SQL and Oracle database design and queries.",
+    title: "Databases",
+    description: "SQL and Oracle design and queries.",
     icon: "database" as const,
   },
   {
     id: "networking" as const,
     title: "Networking",
-    description: "Network configuration labs, simulations, and studies.",
+    description: "Labs and studies once they are written up.",
     icon: "network" as const,
   },
   {
     id: "cybersecurity" as const,
-    title: "Cybersecurity Labs",
-    description: "Security practice labs and CTF exercises.",
+    title: "Security",
+    description: "Practice labs, added only after they are actually done.",
     icon: "shield" as const,
   },
 ];

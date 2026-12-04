@@ -1,191 +1,113 @@
 @import "tailwindcss";
 
-/* ============================================
-   Design System — Portfolio
-   Dark-first, minimal, technical aesthetic.
-   ============================================ */
-
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  /* Fonts */
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-
-  /* Brand palette — deep charcoal/navy + cyan/blue accent */
-  --color-ink-950: #060a12;
-  --color-ink-900: #0a0f1a;
-  --color-ink-850: #0d1420;
-  --color-ink-800: #111a29;
-  --color-ink-700: #1a2537;
-  --color-ink-600: #27344b;
-
-  --color-accent-300: #67e8f9;
-  --color-accent-400: #22d3ee;
-  --color-accent-500: #06b6d4;
-  --color-accent-600: #0891b2;
-
-  --color-primary-300: #7dd3fc;
-  --color-primary-400: #38bdf8;
-  --color-primary-500: #0ea5e9;
-  --color-primary-600: #0284c7;
-
-  /* Light theme tokens */
-  --color-paper: #f7f9fc;
-  --color-paper-soft: #eef2f7;
-
-  /* Motion */
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+/* Warm study-room palette. Tokens flip with the .dark class on <html>. */
+:root {
+  color-scheme: light;
+  --canvas: #f6f1ea;
+  --surface: #fffdfb;
+  --fg: #1c1612;
+  --muted: #5c534b;
+  --faint: #5e554c;
+  --line: rgba(28, 22, 18, 0.12);
+  --accent: #b8432a;
+  --accent-2: #2f6f62;
+  --on-accent: #fff8f4;
+  --shadow: 0 18px 50px -28px rgba(60, 32, 18, 0.45);
 }
 
-/* ---------------- Base ---------------- */
+html.dark {
+  color-scheme: dark;
+  --canvas: #14110f;
+  --surface: #1d1916;
+  --fg: #f4efe6;
+  --muted: #b7aa9b;
+  --faint: #b3a698;
+  --line: rgba(244, 239, 230, 0.12);
+  --accent: #ff7a5c;
+  --accent-2: #8fd0c2;
+  --on-accent: #2a120c;
+  --shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.7);
+}
+
+@theme inline {
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-on-accent: var(--on-accent);
+}
+
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 5.5rem;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--color-ink-950);
-  color: #e2e8f0;
+  background-color: var(--canvas);
+  color: var(--fg);
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* Light theme overrides */
-html:not(.dark) body {
-  background-color: var(--color-paper);
-  color: #1e293b;
-}
-
 ::selection {
-  background-color: var(--color-accent-500);
-  color: #060a12;
+  background: color-mix(in srgb, var(--accent) 78%, white);
+  color: var(--on-accent);
 }
 
-/* ---------------- Scrollbar ---------------- */
+/* Paper grain, static, very light. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+html.dark body::before {
+  opacity: 0.035;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
-}
 ::-webkit-scrollbar-thumb {
-  background: #27344b;
+  background: color-mix(in srgb, var(--faint) 70%, transparent);
   border-radius: 999px;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   background-clip: content-box;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #3b4a63;
-  background-clip: content-box;
-}
-
-/* ---------------- Reusable utilities ---------------- */
-
-/* Subtle grid background for hero */
-.bg-grid {
-  background-image: linear-gradient(
-      to right,
-      rgba(56, 189, 248, 0.05) 1px,
-      transparent 1px
-    ),
-    linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
-  background-size: 44px 44px;
-}
-
-html:not(.dark) .bg-grid {
-  background-image: linear-gradient(
-      to right,
-      rgba(2, 132, 199, 0.06) 1px,
-      transparent 1px
-    ),
-    linear-gradient(to bottom, rgba(2, 132, 199, 0.06) 1px, transparent 1px);
-}
-
-/* Radial mask to fade grid edges */
-.mask-radial-fade {
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 40%, transparent 100%);
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 40%, transparent 100%);
-}
-
-/* Card surface */
-.card {
-  border: 1px solid rgba(148, 163, 184, 0.1);
-  background: rgba(13, 20, 32, 0.6);
-  backdrop-filter: blur(8px);
-  transition: border-color 0.3s var(--ease-out-expo),
-    transform 0.3s var(--ease-out-expo), background 0.3s var(--ease-out-expo);
-}
-
-html:not(.dark) .card {
-  background: rgba(255, 255, 255, 0.75);
-  border-color: rgba(2, 132, 199, 0.1);
-}
-
-.card-hover:hover {
-  border-color: rgba(34, 211, 238, 0.4);
-  transform: translateY(-3px);
-}
-
-html:not(.dark) .card-hover:hover {
-  border-color: rgba(2, 132, 199, 0.35);
-}
-
-/* Glowing accent text */
-.text-glow {
-  text-shadow: 0 0 24px rgba(34, 211, 238, 0.35);
-}
-
-/* Terminal style caret */
-.caret::after {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 1em;
-  margin-left: 4px;
-  vertical-align: text-bottom;
-  background: var(--color-accent-400);
-  animation: caret-blink 1.1s steps(2, start) infinite;
-}
-
-@keyframes caret-blink {
-  to {
-    visibility: hidden;
-  }
-}
-
-/* Typing cursor for the rotating role text */
-.typing::after {
-  content: "";
-  display: inline-block;
-  width: 3px;
-  height: 0.9em;
-  margin-left: 3px;
-  vertical-align: -0.05em;
-  background: var(--color-accent-400);
-  animation: caret-blink 1.1s steps(2, start) infinite;
-}
-
-/* Focus rings for accessibility */
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--color-accent-400);
-  outline-offset: 2px;
-  border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

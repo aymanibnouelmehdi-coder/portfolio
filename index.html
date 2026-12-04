@@ -4,21 +4,37 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#161311" />
+    <script>
+      try {
+        var stored = localStorage.getItem("portfolio-theme");
+        var light =
+          stored === "light" ||
+          (!stored && window.matchMedia("(prefers-color-scheme: light)").matches);
+        if (light) document.documentElement.classList.remove("dark");
+        document.documentElement.style.colorScheme = light ? "light" : "dark";
+      } catch (e) {}
+    </script>
 
-    <!-- SEO -->
-    <title>IT Student | Aspiring Cybersecurity Professional — Portfolio</title>
-    <meta name="description" content="Professional portfolio of an IT student building foundations in programming, databases, and networking with a goal to specialize in cybersecurity." />
-    <meta name="keywords" content="IT student, cybersecurity, portfolio, C, C++, Python, SQL, Oracle, networking" />
+    <title>Ayman Ibnou El Mehdi — IT student</title>
+    <meta
+      name="description"
+      content="Portfolio of Ayman Ibnou El Mehdi, an IT student in Morocco building foundations in programming, databases, and networking, with a goal to specialize in cybersecurity."
+    />
 
-    <!-- Open Graph -->
-    <meta property="og:title" content="IT Student | Aspiring Cybersecurity Professional" />
-    <meta property="og:description" content="Portfolio documenting technical growth in programming, databases, and cybersecurity foundations." />
+    <meta property="og:title" content="Ayman Ibnou El Mehdi — IT student" />
+    <meta
+      property="og:description"
+      content="A personal site documenting technical study in programming, databases, networking, and the path toward cybersecurity."
+    />
     <meta property="og:type" content="website" />
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="root"></div>

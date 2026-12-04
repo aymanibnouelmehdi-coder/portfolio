@@ -10,8 +10,10 @@ export function Section({
   small?: boolean;
 }) {
   return (
-    <section id={id} className={`py-20 md:py-28 ${className}`}>
-      <div className={`${small ? "max-w-4xl" : "max-w-6xl"} mx-auto px-6 md:px-8 lg:px-10`}>{children}</div>
+    <section id={id} className={`scroll-mt-24 py-20 md:py-28 ${className}`}>
+      <div className={`${small ? "max-w-3xl" : "max-w-6xl"} mx-auto px-5 sm:px-8`}>
+        {children}
+      </div>
     </section>
   );
 }

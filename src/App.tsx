@@ -5,23 +5,26 @@ import { About } from "./components/sections/About";
 import { Skills } from "./components/sections/Skills";
 import { Projects } from "./components/sections/Projects";
 import { Certifications } from "./components/sections/Certifications";
-import { Journey } from "./components/sections/Journey";
 import { Contact } from "./components/sections/Contact";
 import { Footer } from "./components/sections/Footer";
-import "./index.css";
 
 function App() {
   return (
     <ThemeProvider>
-      <div className="min-h-screen bg-ink-950 text-slate-100 selection:bg-cyan-500/20">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-fg focus:px-4 focus:py-2 focus:text-sm focus:text-canvas"
+      >
+        Skip to content
+      </a>
+      <div className="min-h-screen bg-canvas text-fg">
         <Header />
-        <main>
+        <main id="main">
           <Hero />
           <About />
           <Skills />
           <Projects />
           <Certifications />
-          <Journey />
           <Contact />
         </main>
         <Footer />

@@ -1,125 +1,90 @@
-import { motion } from "framer-motion";
 import { Section } from "../ui/Section";
-import { certifications, coursesInProgress } from "../../data/certifications";
-import { Award, Clock, ExternalLink } from "lucide-react";
+import { SectionHeader } from "../ui/SectionHeader";
+import {
+  certifications,
+  coursesInProgress,
+  certificatePdfExists,
+} from "../../data/certifications";
+import { ArrowUpRight } from "lucide-react";
 
 export function Certifications() {
-  const completed = certifications.filter((c) => c.status === "completed");
-  const inProgress = certifications.filter((c) => c.status === "in-progress");
+  const completed = certifications.filter((cert) => cert.status === "completed");
+  const inProgressCerts = certifications.filter((cert) => cert.status === "in-progress");
 
   return (
     <Section id="certifications">
-      <div className="mb-12 md:mb-16">
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <h2 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-cyan-400 mb-3">Certifications & Courses</h2>
-          <h3 className="text-3xl md:text-4xl font-bold tracking-tight">Structured learning in progress.</h3>
-          <p className="mt-3 text-slate-400 max-w-2xl">Cisco Networking Academy courses and university coursework drive my progress. Credentials are listed as they are earned.</p>
-        </motion.div>
-      </div>
+      <SectionHeader index="04" label="Study" title="Courses open on the desk.">
+        Cisco Networking Academy and university coursework. Completed credentials will be listed
+        here with a way to verify them, once they exist.
+      </SectionHeader>
 
-      {/* In Progress */}
-      <div className="mb-14">
-        <h4 className="text-lg font-semibold mb-6 flex items-center gap-2">
-          <Clock className="h-4 w-4 text-amber-400" />
-          Currently In Progress
-        </h4>
-        <div className="grid md:grid-cols-2 gap-5">
-          {inProgress.map((cert, i) => (
-            <motion.div
-              key={cert.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.05 }}
-              className="card rounded-2xl p-6"
-            >
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div>
-                  <h5 className="font-semibold leading-snug">{cert.name}</h5>
-                  <p className="text-sm text-slate-500 mt-1">{cert.issuer}</p>
+      {completed.length > 0 && (
+        <div className="mt-12">
+          <h3 className="font-serif text-2xl text-fg">Completed</h3>
+          <ul className="mt-4 border-t border-line">
+            {completed.map((cert) => (
+              <li key={cert.id} className="border-b border-line py-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h4 className="text-lg font-medium text-fg">{cert.name}</h4>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-2">
+                    Completed
+                  </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 px-2.5 py-1 text-[10px] uppercase tracking-wide">
-                  In Progress
-                </span>
-              </div>
-              <p className="text-sm text-slate-400 mb-3">{cert.description}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {cert.skills.map((skill) => (
-                  <span key={skill} className="rounded-md bg-white/[0.04] border border-white/10 px-2 py-0.5 text-[11px] text-slate-400">
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-
-      {/* Completed */}
-      <div className="mb-14">
-        <h4 className="text-lg font-semibold mb-6 flex items-center gap-2">
-          <Award className="h-4 w-4 text-cyan-400" />
-          Completed
-        </h4>
-        {completed.length === 0 ? (
-          <div className="card rounded-2xl p-8 text-center">
-            <p className="text-slate-500">No completed certifications yet. First credentials will appear here upon completion.</p>
-          </div>
-        ) : (
-          <div className="grid md:grid-cols-2 gap-5">
-            {completed.map((cert, i) => (
-              <motion.div
-                key={cert.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.05 }}
-                className="card rounded-2xl p-6"
-              >
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  <div>
-                    <h5 className="font-semibold leading-snug">{cert.name}</h5>
-                    <p className="text-sm text-slate-500 mt-1">{cert.issuer} • {cert.issuedDate}</p>
-                  </div>
-                </div>
-                <p className="text-sm text-slate-400 mb-3">{cert.description}</p>
-                {cert.credentialUrl && (
-                  <a href={cert.credentialUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-cyan-400 hover:text-cyan-300">
-                    Verify credential <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                <p className="mt-1 text-sm text-muted">
+                  {cert.issuer}
+                  {cert.issuedDate ? ` · ${cert.issuedDate}` : ""}
+                </p>
+                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{cert.description}</p>
+                {cert.skills.length > 0 && (
+                  <p className="mt-3 text-sm text-fg">{cert.skills.join(" · ")}</p>
                 )}
-              </motion.div>
+                <div className="mt-3 flex flex-wrap gap-4 text-sm">
+                  {cert.credentialUrl && (
+                    <a
+                      href={cert.credentialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-fg underline decoration-line underline-offset-4"
+                    >
+                      Verify <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                  {cert.certificatePdf && certificatePdfExists(cert.certificatePdf) && (
+                    <a
+                      href={cert.certificatePdf}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-fg underline decoration-line underline-offset-4"
+                    >
+                      View PDF <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                  {cert.credentialId && (
+                    <span className="font-mono text-xs text-faint">ID {cert.credentialId}</span>
+                  )}
+                </div>
+              </li>
             ))}
-          </div>
-        )}
-      </div>
-
-      {/* Courses in progress */}
-      <div>
-        <h4 className="text-lg font-semibold mb-6">University Courses</h4>
-        <div className="grid md:grid-cols-2 gap-5">
-          {coursesInProgress.map((course, i) => (
-            <motion.div
-              key={course.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.05 }}
-              className="card rounded-2xl p-6"
-            >
-              <h5 className="font-semibold leading-snug">{course.name}</h5>
-              <p className="text-sm text-slate-500 mt-1">{course.issuer}</p>
-              <p className="text-sm text-slate-400 mt-3">{course.description}</p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {course.skills.map((skill) => (
-                  <span key={skill} className="rounded-md bg-white/[0.04] border border-white/10 px-2 py-0.5 text-[11px] text-slate-400">
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </motion.div>
-          ))}
+          </ul>
         </div>
+      )}
+
+      <div className="mt-12">
+        <h3 className="font-serif text-2xl text-fg">In progress</h3>
+        <ul className="mt-4 border-t border-line">
+          {[...inProgressCerts, ...coursesInProgress].map((item) => (
+            <li key={item.id} className="grid gap-3 border-b border-line py-6 md:grid-cols-12">
+              <div className="md:col-span-8">
+                <h4 className="text-lg font-medium text-fg">{item.name}</h4>
+                <p className="mt-1 text-sm text-muted">{item.issuer}</p>
+                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{item.description}</p>
+              </div>
+              <p className="text-sm text-fg md:col-span-4 md:text-right">
+                {item.skills.join(" · ")}
+              </p>
+            </li>
+          ))}
+        </ul>
       </div>
     </Section>
   );

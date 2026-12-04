@@ -1,38 +1,18 @@
-# IT & Cybersecurity Portfolio
+# Ayman Ibnou El Mehdi — portfolio
 
-A professional, modern portfolio website for an IT student building foundations toward a cybersecurity career.
+A personal site for an IT student in Morocco, documenting study in programming, databases, and networking on the way toward cybersecurity.
 
-## Tech Stack
+The app stays on Vite. It is a frontend-only site with a working structure already in place, so it was redesigned in place rather than rebuilt on Next.js.
 
-- **React 19** + **TypeScript**
-- **Tailwind CSS 4** — design system with dark-first theme
-- **Framer Motion** — subtle animations and micro-interactions
-- **Lucide React** — iconography
+## Stack
 
-## Project Structure
+- React 19 + TypeScript + Vite
+- Tailwind CSS 4
+- Motion (Framer Motion) for a few entrance transitions
+- Three.js and React Three Fiber for one hero scene
+- Lucide React for icons
 
-```
-src/
-├─ components/
-│  ├─ sections/   # Page sections (Hero, About, Skills, etc.)
-│  └─ ui/         # Reusable UI components
-├─ data/          # Content as data (profile, skills, projects, certifications, timeline)
-├─ context/       # Theme context
-└─ lib/           # Utilities
-```
-
-## Data-Driven Content
-
-All personal content lives in `src/data/`:
-- `profile.ts` — name, bio, contact, social links
-- `skills.ts` — skill categories with honest proficiency labels
-- `projects.ts` — project showcase with categories
-- `certifications.ts` — certifications and courses
-- `timeline.ts` — learning journey roadmap
-
-Update these files to update content across the site without touching components.
-
-## Development
+## Run
 
 ```bash
 npm install
@@ -41,30 +21,24 @@ npm run dev
 
 Open http://localhost:5173
 
-## Build & Deploy
-
 ```bash
+npm run lint
 npm run build
+npm run preview
 ```
 
-Deploy to Vercel, Netlify, or any static host:
+## Edit content
 
-```bash
-npx vercel
-```
+Personal facts live in `src/data/`:
 
-## Customization
+- `profile.ts` — name, bio, links, CV flag, email
+- `skills.ts` — categories and honest proficiency labels
+- `projects.ts` — project entries; current ones are marked `placeholder: true`
+- `certifications.ts` — courses and completed credentials
+- `timeline.ts` — the roadmap shown in About
 
-1. Edit `src/data/profile.ts` with your actual information
-2. Add real projects to `src/data/projects.ts`
-3. Update certifications in `src/data/certifications.ts` as you complete them
-4. Adjust timeline in `src/data/timeline.ts` as you progress
+Set `profile.email` when you want a mailto link. Set `cvConfig.isAvailable` to `true` after adding the PDF at `public/documents/`.
 
-## Design Principles
+## Motion and WebGL
 
-- Dark theme primary, light mode toggle available
-- Deep charcoal/navy backgrounds with cyan/blue accents
-- Subtle terminal developer elements, never excessive
-- Minimalist editorial layout
-- Mobile-first responsive design
-- Accessibility-first, semantic HTML
+The hero loads a small 3D study model only when WebGL is available and `prefers-reduced-motion` is not set. Otherwise it shows a static drawing. The scene pauses while the tab is hidden.

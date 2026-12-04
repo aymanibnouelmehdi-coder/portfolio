@@ -1,111 +1,124 @@
-import { motion } from "framer-motion";
-import { ArrowRight, GitBranch, Link, Download } from "lucide-react";
-import { profile } from "../../data/profile";
+import { Suspense, lazy, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
+import { cvConfig, profile } from "../../data/profile";
+import { SceneFallback } from "../three/SceneFallback";
 
-// const roles = ["IT Student", "Aspiring Cybersecurity Professional", "Learner & Builder"];
+const HeroScene = lazy(() => import("../three/HeroScene"));
+
+function detectWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
 
 export function Hero() {
+  const reduce = useReducedMotion();
+  const hasCv = cvConfig.isAvailable && Boolean(profile.cvUrl);
+  const [webgl] = useState(detectWebGL);
+  const motionReady = reduce !== null;
+  const showScene = motionReady && webgl && reduce === false;
+  const sceneNote = !motionReady
+    ? "A study model of a system taken apart."
+    : showScene
+      ? "A study model. Move the pointer over it."
+      : !webgl
+        ? "A still drawing — WebGL is not available in this browser."
+        : "A still drawing, shown because motion is reduced.";
+
   return (
-    <section className="relative min-h-[90vh] flex items-center overflow-hidden">
-      {/* Background grid */}
-      <div className="absolute inset-0 bg-grid mask-radial-fade opacity-[0.5] pointer-events-none" />
+    <section id="hero" className="relative overflow-hidden" aria-labelledby="hero-title">
+      <div
+        className="pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full opacity-70 blur-3xl"
+        style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)" }}
+        aria-hidden="true"
+      />
 
-      {/* Ambient glow */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-cyan-500/5 rounded-full blur-[200px]" />
-      </div>
-
-      <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 lg:px-10 py-20 w-full">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-10 sm:px-8 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-12 lg:gap-6 lg:py-8">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          className="lg:col-span-7"
+          initial={reduce ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="max-w-3xl"
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
-          <div className="flex items-center gap-3 mb-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-medium tracking-wide uppercase text-cyan-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
-              Available for opportunities
-            </span>
-            <span className="text-xs text-slate-500">{profile.location}</span>
-          </div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
+            IT student · {profile.location}
+          </p>
 
-          <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[0.9]">
-            <span className="block text-slate-200">{profile.firstName}</span>
-            <span className="block text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-400 text-glow">
-              {profile.name.split(" ").slice(1).join(" ")}
+          <h1
+            id="hero-title"
+            className="mt-5 font-serif text-[3.4rem] font-medium leading-[0.92] tracking-tight text-fg sm:text-7xl lg:text-[5.4rem]"
+          >
+            {profile.firstName}
+            <span className="mt-1 block font-serif text-[0.62em] italic text-muted">
+              {profile.name.replace(profile.firstName, "").trim()}
             </span>
           </h1>
 
-          <div className="mt-6 h-10 flex items-center">
-            <p className="text-xl md:text-2xl text-slate-300 font-medium">{profile.headline}</p>
-          </div>
-
-          <p className="mt-6 text-lg leading-relaxed text-slate-400 max-w-2xl">
+          <p className="mt-6 max-w-xl text-lg leading-snug text-fg sm:text-xl">
+            {profile.headline}
+          </p>
+          <p className="mt-4 max-w-xl text-pretty text-base leading-relaxed text-muted md:text-[17px]">
             {profile.bio}
           </p>
 
-          <div className="mt-10 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href="#projects"
-              className="group inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-medium px-5 py-3 transition"
+              className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-medium text-on-accent transition-transform hover:-translate-y-0.5"
             >
-              Explore My Work
-              <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition" />
+              See the work
+              <ArrowUpRight className="h-4 w-4" />
             </a>
             <a
-              href={profile.cvUrl ?? "#"}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-slate-200 hover:border-cyan-400/50 hover:text-white transition"
+              href={profile.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-3 text-sm font-medium text-fg transition-colors hover:bg-fg/5"
             >
-              <Download className="h-4 w-4" />
-              Download CV
+              GitHub
             </a>
-          </div>
-
-          <div className="mt-10 flex items-center gap-5 text-slate-500">
-            <a href={profile.github} target="_blank" rel="noreferrer" className="hover:text-cyan-400 transition">
-              <GitBranch className="h-5 w-5" />
+            <a
+              href={profile.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-3 text-sm font-medium text-fg transition-colors hover:bg-fg/5"
+            >
+              LinkedIn
             </a>
-            <a href={profile.linkedin} target="_blank" rel="noreferrer" className="hover:text-cyan-400 transition">
-              <Link className="h-5 w-5" />
-            </a>
+            {hasCv ? (
+              <a
+                href={profile.cvUrl}
+                download={cvConfig.fileName}
+                className="inline-flex items-center rounded-full px-3 py-3 text-sm text-muted underline decoration-line underline-offset-4 hover:text-fg"
+              >
+                Download CV
+              </a>
+            ) : (
+              <p className="px-1 text-sm text-faint">{cvConfig.unavailableMessage}</p>
+            )}
           </div>
         </motion.div>
 
-        {/* Terminal window mockup */}
         <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.3 }}
-          className="mt-16 md:mt-20 max-w-2xl"
+          className="lg:col-span-5"
+          initial={reduce ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.9, delay: 0.1 }}
         >
-          <div className="card rounded-xl p-4">
-            <div className="flex items-center gap-1.5 mb-3">
-              <span className="h-3 w-3 rounded-full bg-red-500/80" />
-              <span className="h-3 w-3 rounded-full bg-yellow-500/80" />
-              <span className="h-3 w-3 rounded-full bg-green-500/80" />
-              <span className="ml-3 text-[11px] font-mono text-slate-500">terminal — portfolio@local</span>
-            </div>
-            <pre className="font-mono text-[13px] leading-relaxed text-slate-300">
-              <span className="text-slate-500">$</span> whoami
-              <br />
-              <span className="text-cyan-300">IT Student</span> <span className="text-slate-500">| Aspiring Cybersecurity Professional</span>
-              <br />
-              <br />
-              <span className="text-slate-500">$</span> cat tech-stack.txt
-              <br />
-              <span className="text-emerald-300">• C, C++, Python</span>
-              <br />
-              <span className="text-emerald-300">• SQL, Oracle</span>
-              <br />
-              <span className="text-emerald-300">• Git, VS Code</span>
-              <br />
-              <span className="text-slate-500">...</span>
-              <br />
-              <br />
-              <span className="text-slate-500">$</span> <span className="caret" />
-            </pre>
+          <div className="relative h-[280px] sm:h-[380px] lg:h-[460px]">
+            {showScene ? (
+              <Suspense fallback={<SceneFallback />}>
+                <HeroScene />
+              </Suspense>
+            ) : (
+              <SceneFallback />
+            )}
           </div>
+          <p className="text-center font-mono text-[11px] tracking-wide text-faint">{sceneNote}</p>
         </motion.div>
       </div>
     </section>
