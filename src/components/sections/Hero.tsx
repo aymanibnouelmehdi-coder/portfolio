@@ -1,16 +1,11 @@
-import { Suspense, lazy } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { cvConfig, profile } from "../../data/profile";
-const DigitalWorkspace = lazy(() => import("../workspace/DigitalWorkspace"));
+import { WorkspaceStage } from "../workspace3d/WorkspaceStage";
 
 export function Hero() {
   const reduce = useReducedMotion();
   const hasCv = cvConfig.isAvailable && Boolean(profile.cvUrl);
-  const sceneNote =
-    reduce === true
-      ? "A still view, shown because motion is reduced."
-      : "A 2D desk scene. Move the pointer over it.";
 
   return (
     <section id="hero" className="relative overflow-hidden" aria-labelledby="hero-title">
@@ -92,12 +87,7 @@ export function Hero() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.9, delay: 0.1 }}
         >
-          <div className="mx-auto w-full max-w-[380px] sm:max-w-[460px] lg:max-w-[520px]">
-            <Suspense fallback={<div className="aspect-square w-full" aria-hidden="true" />}>
-              <DigitalWorkspace />
-            </Suspense>
-          </div>
-          <p className="text-center font-mono text-[11px] tracking-wide text-faint">{sceneNote}</p>
+          <WorkspaceStage />
         </motion.div>
       </div>
     </section>
