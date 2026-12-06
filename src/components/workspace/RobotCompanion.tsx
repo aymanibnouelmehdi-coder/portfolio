@@ -3,8 +3,7 @@ import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import type { MotionValue } from "framer-motion";
 import { robotAsset } from "./characters";
 import { useWorkspace } from "./workspaceStore";
-
-type Mood = "following" | "curious" | "looking" | "rest";
+import { INTRO_NOD, MOOD_FOLLOW, MOOD_LOOK_BIAS, MOOD_TILT, NOD, moodOf } from "./robotMood";
 
 const spring = { type: "spring", stiffness: 70, damping: 16 } as const;
 
@@ -26,13 +25,7 @@ export function RobotCompanion({
   const curious = useWorkspace((s) => s.curious);
   const resting = useWorkspace((s) => s.resting);
 
-  const mood: Mood = resting
-    ? "rest"
-    : curious
-      ? "curious"
-      : section === "projects" || section === "certifications"
-        ? "looking"
-        : "following";
+  const mood = moodOf({ resting, curious, section });
 
   const follow = useMotionValue(1);
   const lookBias = useMotionValue(0);
@@ -42,9 +35,9 @@ export function RobotCompanion({
   useEffect(() => {
     if (!live) return;
     const controls = [
-      animate(follow, mood === "following" || mood === "curious" ? 1 : mood === "looking" ? 0.3 : 0, spring),
-      animate(lookBias, mood === "looking" ? -7 : 0, spring),
-      animate(tilt, mood === "curious" ? 8 : 0, spring),
+      animate(follow, MOOD_FOLLOW[mood], spring),
+      animate(lookBias, MOOD_LOOK_BIAS[mood], spring),
+      animate(tilt, MOOD_TILT[mood], spring),
     ];
     return () => controls.forEach((c) => c.stop());
   }, [live, mood, follow, lookBias, tilt]);
@@ -52,15 +45,15 @@ export function RobotCompanion({
   // One short nod: on arrival, on each section change, on each in-page click.
   useEffect(() => {
     if (!live) return;
-    const c = animate(nod, [0, 4, 0], { duration: 0.7, ease: "easeInOut" });
+    const c = animate(nod, NOD.keys, { duration: NOD.duration, ease: "easeInOut" });
     return () => c.stop();
   }, [live, sectionTick, ackTick, nod]);
 
   useEffect(() => {
     if (!live) return;
     const t = window.setTimeout(() => {
-      animate(nod, [0, 5, 0, 3, 0], { duration: 1.3, ease: "easeInOut" });
-    }, 1500);
+      animate(nod, INTRO_NOD.keys, { duration: INTRO_NOD.duration, ease: "easeInOut" });
+    }, INTRO_NOD.delayMs);
     return () => window.clearTimeout(t);
   }, [live, nod]);
 

@@ -7,6 +7,8 @@ export interface TestHook {
   store: typeof workspaceStore;
   /** Text currently shown on the 3D screen. */
   screenLines?: () => string[];
+  /** Current pose of the robot (angles in radians), once it is animated. */
+  robot?: () => Record<string, number | string>;
 }
 
 /** Only exists with `?perf`: lets the browser tests drive and read the scene. */

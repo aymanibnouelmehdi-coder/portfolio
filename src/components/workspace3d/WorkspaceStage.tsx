@@ -101,7 +101,7 @@ function Stage3D({
     <Frame
       caption={
         settled
-          ? "A 3D desk terminal and a static humanoid robot."
+          ? "A 3D desk terminal and a robot that follows the pointer."
           : "A 2D desk scene. Move the pointer over it."
       }
     >

@@ -5,6 +5,7 @@ import { useTheme } from "../../context/theme";
 import { Computer } from "./computer/Computer";
 import { Lighting } from "./Lighting";
 import { Robot } from "./robot/Robot";
+import { useFinePointer, usePointerParallax } from "../workspace/usePointer";
 import { disposeObject, ResourceTracker } from "./resources";
 import type { WorkspaceHandle } from "./resources";
 
@@ -222,6 +223,8 @@ export default function Workspace3D({ onReady, onFail, onHandle, showGuides, vie
   const wrapRef = useRef<HTMLDivElement>(null);
   const visible = useVisibility(wrapRef);
   const tracker = useMemo(() => new ResourceTracker(), []);
+  const fine = useFinePointer();
+  const pointer = usePointerParallax(fine);
 
   return (
     <div ref={wrapRef} className="h-full w-full" aria-hidden="true">
@@ -255,6 +258,9 @@ export default function Workspace3D({ onReady, onFail, onHandle, showGuides, vie
             position={[ROBOT_X, 0, 0]}
             scale={ROBOT_SCALE}
             yaw={view === "stage" ? ROBOT_YAW : 0}
+            animated={view === "stage"}
+            visible={visible}
+            pointer={fine ? pointer : null}
           />
         )}
         <Floor tracker={tracker} dark={dark} />

@@ -1,4 +1,5 @@
 import { Group } from "three";
+import type { MeshBasicMaterial } from "three";
 import { disposeObject } from "../resources";
 import { buildArm } from "./arm";
 import { buildHead } from "./head";
@@ -9,7 +10,7 @@ import { Joint, V } from "./joint";
 
 /**
  * The skeleton, as named pivots. Each `Joint.group` can be rotated around its
- * joint centre; nothing is animated yet. Planned use, from the 2D scene's
+ * joint centre; `motion.ts` animates them. Use, from the 2D scene's
  * interactions: `head` and `neck` for cursor tracking, nods and looking at the
  * screen, `chest` and `spine` for breathing and the rest posture, `pelvis` for a
  * slight weight shift, the shoulders and elbows for curiosity.
@@ -37,6 +38,8 @@ export interface RobotRig {
 export interface BuiltRobot {
   root: Group;
   rig: RobotRig;
+  /** The additive halo of the neck ring, whose opacity the animation drives. */
+  glow: MeshBasicMaterial;
   dispose: () => void;
 }
 
@@ -97,6 +100,7 @@ export function buildRobot(): BuiltRobot {
   return {
     root,
     rig,
+    glow: m.glow,
     dispose: () => {
       disposeObject(root);
       Object.values(m).forEach((material) => material.dispose());
