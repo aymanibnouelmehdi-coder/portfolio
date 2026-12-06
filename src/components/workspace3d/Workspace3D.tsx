@@ -4,6 +4,7 @@ import { CanvasTexture, SRGBColorSpace } from "three";
 import { useTheme } from "../../context/theme";
 import { Computer } from "./computer/Computer";
 import { Lighting } from "./Lighting";
+import { Robot } from "./robot/Robot";
 import { disposeObject, ResourceTracker } from "./resources";
 import type { WorkspaceHandle } from "./resources";
 
@@ -19,12 +20,24 @@ export interface Workspace3DProps {
   view: StageView;
 }
 
-export type StageView = "stage" | "front" | "three" | "keys";
+export type StageView =
+  | "stage"
+  | "front"
+  | "three"
+  | "keys"
+  | "robot-front"
+  | "robot-side"
+  | "robot-three"
+  | "robot-hands";
 
 /** The computer is built in real metres; this is the stylised hero scale (the 2D scene has it large). */
-const COMPUTER_SCALE = 2.8;
-const COMPUTER_X = -0.62;
+const COMPUTER_SCALE = 2.4;
+const COMPUTER_X = -0.72;
 const COMPUTER_YAW = 0.12;
+/** The robot is 1.8 m tall; stylised hero scale, taller than the computer as in the 2D scene. */
+const ROBOT_SCALE = 1.45;
+const ROBOT_X = 0.95;
+const ROBOT_YAW = -0.3;
 
 /** True while the scene is on screen and the tab is visible. */
 function useVisibility(ref: React.RefObject<HTMLElement | null>) {
@@ -86,6 +99,10 @@ function Floor({ tracker, dark }: { tracker: ResourceTracker; dark: boolean }) {
         <circleGeometry args={[1.05, 48]} />
         <meshBasicMaterial map={texture} transparent opacity={dark ? 0.7 : 0.85} depthWrite={false} toneMapped={false} />
       </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ROBOT_X, 0.0025, 0.05]} scale={[1, 0.7, 1]}>
+        <circleGeometry args={[0.85, 48]} />
+        <meshBasicMaterial map={texture} transparent opacity={dark ? 0.7 : 0.8} depthWrite={false} toneMapped={false} />
+      </mesh>
       {/* Cast shadow of the key light, on an otherwise invisible floor. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
         <planeGeometry args={[7, 7]} />
@@ -112,10 +129,14 @@ function Guides() {
 }
 
 const VIEWS: Record<StageView, { position: [number, number, number]; target: [number, number, number] }> = {
-  stage: { position: [0, 1.05, 7], target: [0, 0.9, 0] },
-  front: { position: [COMPUTER_X, 1.5, 6.2], target: [COMPUTER_X, 0.98, 0] },
-  keys: { position: [COMPUTER_X, 1.05, 2.15], target: [COMPUTER_X, 0.2, 0.55] },
-  three: { position: [COMPUTER_X + 3.7, 1.85, 5.5], target: [COMPUTER_X, 0.95, 0] },
+  stage: { position: [0, 1.3, 7], target: [0, 1.25, 0] },
+  front: { position: [COMPUTER_X, 1.35, 5.4], target: [COMPUTER_X, 0.85, 0] },
+  keys: { position: [COMPUTER_X, 0.95, 1.9], target: [COMPUTER_X, 0.18, 0.5] },
+  three: { position: [COMPUTER_X + 3.3, 1.65, 4.8], target: [COMPUTER_X, 0.8, 0] },
+  "robot-front": { position: [ROBOT_X, 1.45, 6.6], target: [ROBOT_X, 1.3, 0] },
+  "robot-side": { position: [ROBOT_X + 6.6, 1.45, 0], target: [ROBOT_X, 1.3, 0] },
+  "robot-hands": { position: [ROBOT_X + 0.45, 1.14, 1.15], target: [ROBOT_X + 0.45, 1.1, 0] },
+  "robot-three": { position: [ROBOT_X + 3.9, 1.8, 5.3], target: [ROBOT_X, 1.3, 0] },
 };
 
 function Runtime({
@@ -221,12 +242,21 @@ export default function Workspace3D({ onReady, onFail, onHandle, showGuides, vie
           onHandle={onHandle}
         />
         <Lighting dark={dark} tracker={tracker} />
-        <Computer
-          tracker={tracker}
-          position={[COMPUTER_X, 0, 0]}
-          scale={COMPUTER_SCALE}
-          yaw={view === "stage" ? COMPUTER_YAW : 0}
-        />
+        {!view.startsWith("robot") && (
+          <Computer
+            tracker={tracker}
+            position={[COMPUTER_X, 0, 0]}
+            scale={COMPUTER_SCALE}
+            yaw={view === "stage" ? COMPUTER_YAW : 0}
+          />
+        )}
+        {(view === "stage" || view.startsWith("robot")) && (
+          <Robot
+            position={[ROBOT_X, 0, 0]}
+            scale={ROBOT_SCALE}
+            yaw={view === "stage" ? ROBOT_YAW : 0}
+          />
+        )}
         <Floor tracker={tracker} dark={dark} />
         {showGuides && <Guides />}
       </Canvas>

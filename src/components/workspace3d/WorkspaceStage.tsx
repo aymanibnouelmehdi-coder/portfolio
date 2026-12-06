@@ -17,6 +17,15 @@ import type { ModeDecision } from "./useWorkspaceMode";
 const DigitalWorkspace = lazy(() => import("../workspace/DigitalWorkspace"));
 
 const FADE_MS = 500;
+const VIEW_NAMES: string[] = [
+  "front",
+  "three",
+  "keys",
+  "robot-front",
+  "robot-side",
+  "robot-three",
+  "robot-hands",
+];
 
 function Frame({ caption, children }: { caption: string; children: ReactNode }) {
   return (
@@ -92,7 +101,7 @@ function Stage3D({
     <Frame
       caption={
         settled
-          ? "A 3D desk terminal. The robot is not built yet."
+          ? "A 3D desk terminal and a static humanoid robot."
           : "A 2D desk scene. Move the pointer over it."
       }
     >
@@ -131,7 +140,7 @@ export function WorkspaceStage() {
   const [guides] = useState(() => readParam("debug") === "3d");
   const [view] = useState<StageView>(() => {
     const value = readParam("view");
-    return value === "front" || value === "three" || value === "keys" ? value : "stage";
+    return VIEW_NAMES.includes(value as StageView) ? (value as StageView) : "stage";
   });
 
   useWorkspaceInput(reduce === false, fine);

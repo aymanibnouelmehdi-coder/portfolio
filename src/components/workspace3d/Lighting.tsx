@@ -56,7 +56,7 @@ export function Lighting({ dark, tracker }: { dark: boolean; tracker: ResourceTr
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-2.2}
         shadow-camera-right={2.2}
-        shadow-camera-top={2.4}
+        shadow-camera-top={3.4}
         shadow-camera-bottom={-1.6}
         shadow-camera-near={1}
         shadow-camera-far={12}
