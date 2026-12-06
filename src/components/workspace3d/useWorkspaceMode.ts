@@ -32,7 +32,7 @@ function decide({ override, wide, finePointer, reducedMotion }: Inputs): ModeDec
   if (reducedMotion) return { mode: "2d", reason: "prefers-reduced-motion" };
 
   const wants3d = override === "3d" || AUTO_3D;
-  if (!wants3d) return { mode: "2d", reason: "2D is the default until the final validation" };
+  if (!wants3d) return { mode: "2d", reason: "automatic 3D disabled by this build (VITE_WORKSPACE_AUTO=0)" };
   if (!hasWebGL2()) return { mode: "2d", reason: "WebGL2 unavailable" };
   if (override === "3d") return { mode: "3d", reason: "forced 3D (?workspace=3d)" };
 

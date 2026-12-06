@@ -1,14 +1,15 @@
 /**
- * Decides which hero scene runs. The 3D scene is opt-in until the final
- * validation: the default is 2D, `?workspace=3d` tries 3D, `?workspace=2d`
- * forces 2D, and a test build can enable the automatic policy with
- * VITE_WORKSPACE_AUTO=1. Flipping the default is a deliberate, separate change.
+ * Decides which hero scene runs. 3D is the default on supported desktops
+ * (wide viewport, fine pointer, WebGL2, motion allowed, enough memory, no data
+ * saver). The 2D scene stays as the fallback for everything else and for any
+ * failure. `?workspace=2d` forces 2D, `?workspace=3d` forces 3D past the soft
+ * limits, and a build with VITE_WORKSPACE_AUTO=0 turns the automatic 3D off.
  */
 
 export type WorkspaceMode = "2d" | "3d";
 export type ModeOverride = WorkspaceMode | null;
 
-export const AUTO_3D = import.meta.env.VITE_WORKSPACE_AUTO === "1";
+export const AUTO_3D = import.meta.env.VITE_WORKSPACE_AUTO !== "0";
 
 export function readParam(name: string): string | null {
   try {
