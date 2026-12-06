@@ -9,7 +9,8 @@ import { readFlag, readParam } from "./capabilities";
 import { whenIdle } from "./idle";
 import { PerfOverlay } from "./PerfOverlay";
 import type { WorkspaceHandle } from "./resources";
-import type { Workspace3DProps } from "./Workspace3D";
+import type { StageView, Workspace3DProps } from "./Workspace3D";
+import { getTestHook } from "./testHook";
 import { useWorkspaceMode } from "./useWorkspaceMode";
 import type { ModeDecision } from "./useWorkspaceMode";
 
@@ -45,10 +46,12 @@ function Layer2D() {
  */
 function Stage3D({
   guides,
+  view,
   onFail,
   onHandle,
 }: {
   guides: boolean;
+  view: StageView;
   onFail: () => void;
   onHandle: (handle: WorkspaceHandle | null) => void;
 }) {
@@ -89,7 +92,7 @@ function Stage3D({
     <Frame
       caption={
         settled
-          ? "A 3D stage, foundation only: no characters yet."
+          ? "A 3D desk terminal. The robot is not built yet."
           : "A 2D desk scene. Move the pointer over it."
       }
     >
@@ -108,6 +111,7 @@ function Stage3D({
                 onFail={onFail}
                 onHandle={onHandle}
                 showGuides={guides}
+                view={view}
               />
             </div>
           </Suspense>
@@ -125,21 +129,23 @@ export function WorkspaceStage() {
   const [handle, setHandle] = useState<WorkspaceHandle | null>(null);
   const [perf] = useState(() => readFlag("perf"));
   const [guides] = useState(() => readParam("debug") === "3d");
+  const [view] = useState<StageView>(() => {
+    const value = readParam("view");
+    return value === "front" || value === "three" || value === "keys" ? value : "stage";
+  });
 
   useWorkspaceInput(reduce === false, fine);
+  useEffect(() => {
+    getTestHook(); // creates the `?perf` test hook, whatever the mode
+  }, []);
 
   const onFail = useCallback(() => setFailed(true), []);
   const onHandle = useCallback(
     (next: WorkspaceHandle | null) => {
       setHandle(next);
-      if (perf && next) {
-        // Test hook, only with ?perf: every scene that ever ran, kept after unmount.
-        const store = window as unknown as { __workspace3d?: { handles: WorkspaceHandle[] } };
-        store.__workspace3d ??= { handles: [] };
-        store.__workspace3d.handles.push(next);
-      }
+      if (next) getTestHook()?.handles.push(next);
     },
-    [perf],
+    [],
   );
 
   const effective: ModeDecision =
@@ -155,7 +161,7 @@ export function WorkspaceStage() {
   return (
     <>
       {effective.mode === "3d" ? (
-        <Stage3D guides={guides} onFail={onFail} onHandle={onHandle} />
+        <Stage3D guides={guides} view={view} onFail={onFail} onHandle={onHandle} />
       ) : (
         <Frame caption={caption2d}>
           <Layer2D />

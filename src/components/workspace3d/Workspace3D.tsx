@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { useTheme } from "../../context/theme";
+import { Computer } from "./computer/Computer";
+import { Lighting } from "./Lighting";
 import { disposeObject, ResourceTracker } from "./resources";
 import type { WorkspaceHandle } from "./resources";
 
@@ -12,7 +15,16 @@ export interface Workspace3DProps {
   onHandle: (handle: WorkspaceHandle | null) => void;
   /** `?debug=3d`: wireframes marking the future computer and robot volumes. */
   showGuides: boolean;
+  /** `?view=`: fixed cameras used for screenshots and tests. */
+  view: StageView;
 }
+
+export type StageView = "stage" | "front" | "three" | "keys";
+
+/** The computer is built in real metres; this is the stylised hero scale (the 2D scene has it large). */
+const COMPUTER_SCALE = 2.8;
+const COMPUTER_X = -0.62;
+const COMPUTER_YAW = 0.12;
 
 /** True while the scene is on screen and the tab is visible. */
 function useVisibility(ref: React.RefObject<HTMLElement | null>) {
@@ -45,7 +57,7 @@ function makeShadowTexture() {
   const ctx = canvas.getContext("2d");
   if (ctx) {
     const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    gradient.addColorStop(0, "rgba(0,0,0,0.38)");
+    gradient.addColorStop(0, "rgba(0,0,0,0.6)");
     gradient.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, size, size);
@@ -55,7 +67,7 @@ function makeShadowTexture() {
   return texture;
 }
 
-function Floor({ tracker }: { tracker: ResourceTracker }) {
+function Floor({ tracker, dark }: { tracker: ResourceTracker; dark: boolean }) {
   const texture = useMemo(() => makeShadowTexture(), []);
 
   useEffect(() => {
@@ -64,10 +76,22 @@ function Floor({ tracker }: { tracker: ResourceTracker }) {
   }, [texture, tracker]);
 
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
-      <circleGeometry args={[1.9, 64]} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
-    </mesh>
+    <>
+      {/* Soft contact shade under the computer, plus a tighter, darker one right at its feet. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[COMPUTER_X, 0.002, 0.05]} scale={[1, 0.8, 1]}>
+        <circleGeometry args={[1.7, 64]} />
+        <meshBasicMaterial map={texture} transparent opacity={dark ? 0.55 : 0.5} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[COMPUTER_X, 0.003, 0.25]} scale={[1, 0.62, 1]}>
+        <circleGeometry args={[1.05, 48]} />
+        <meshBasicMaterial map={texture} transparent opacity={dark ? 0.7 : 0.85} depthWrite={false} toneMapped={false} />
+      </mesh>
+      {/* Cast shadow of the key light, on an otherwise invisible floor. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
+        <planeGeometry args={[7, 7]} />
+        <shadowMaterial transparent opacity={dark ? 0.4 : 0.34} />
+      </mesh>
+    </>
   );
 }
 
@@ -87,13 +111,22 @@ function Guides() {
   );
 }
 
+const VIEWS: Record<StageView, { position: [number, number, number]; target: [number, number, number] }> = {
+  stage: { position: [0, 1.05, 7], target: [0, 0.9, 0] },
+  front: { position: [COMPUTER_X, 1.5, 6.2], target: [COMPUTER_X, 0.98, 0] },
+  keys: { position: [COMPUTER_X, 1.05, 2.15], target: [COMPUTER_X, 0.2, 0.55] },
+  three: { position: [COMPUTER_X + 3.7, 1.85, 5.5], target: [COMPUTER_X, 0.95, 0] },
+};
+
 function Runtime({
+  view,
   visible,
   tracker,
   onReady,
   onFail,
   onHandle,
 }: {
+  view: StageView;
   visible: boolean;
   tracker: ResourceTracker;
   onReady: () => void;
@@ -118,9 +151,11 @@ function Runtime({
   }, []);
 
   useEffect(() => {
-    camera.lookAt(0, 0.9, 0);
+    const { position, target } = VIEWS[view];
+    camera.position.set(...position);
+    camera.lookAt(...target);
     invalidate();
-  }, [camera, invalidate]);
+  }, [camera, invalidate, view]);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -161,7 +196,8 @@ function Runtime({
   return null;
 }
 
-export default function Workspace3D({ onReady, onFail, onHandle, showGuides }: Workspace3DProps) {
+export default function Workspace3D({ onReady, onFail, onHandle, showGuides, view }: Workspace3DProps) {
+  const dark = useTheme().theme === "dark";
   const wrapRef = useRef<HTMLDivElement>(null);
   const visible = useVisibility(wrapRef);
   const tracker = useMemo(() => new ResourceTracker(), []);
@@ -172,17 +208,26 @@ export default function Workspace3D({ onReady, onFail, onHandle, showGuides }: W
         frameloop={visible ? "demand" : "never"}
         dpr={[1, 1.5]}
         camera={{ fov: 28, near: 0.1, far: 40, position: [0, 1.05, 7] }}
+        shadows
         gl={{ antialias: true, alpha: true }}
         style={{ background: "transparent", pointerEvents: "none" }}
       >
         <Runtime
+          view={view}
           visible={visible}
           tracker={tracker}
           onReady={onReady}
           onFail={onFail}
           onHandle={onHandle}
         />
-        <Floor tracker={tracker} />
+        <Lighting dark={dark} tracker={tracker} />
+        <Computer
+          tracker={tracker}
+          position={[COMPUTER_X, 0, 0]}
+          scale={COMPUTER_SCALE}
+          yaw={view === "stage" ? COMPUTER_YAW : 0}
+        />
+        <Floor tracker={tracker} dark={dark} />
         {showGuides && <Guides />}
       </Canvas>
     </div>
