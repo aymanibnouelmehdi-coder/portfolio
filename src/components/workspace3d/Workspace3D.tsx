@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { useTheme } from "../../context/theme";
@@ -193,8 +193,14 @@ function Runtime({
     if (visible) invalidate();
   }, [visible, invalidate]);
 
-  useFrame(() => {
+  useFrame((state) => {
     if (readySent.current) return;
+    // Reveal only once the lighting is in place and the canvas has its real size,
+    // so the stage never fades in unlit or at the wrong aspect.
+    if (!state.scene.environment || state.size.width < 100) {
+      state.invalidate();
+      return;
+    }
     readySent.current = true;
     requestAnimationFrame(() => {
       if (!unmounting.current) onReady();
@@ -224,6 +230,11 @@ export default function Workspace3D({ onReady, onFail, onHandle, showGuides, vie
   const visible = useVisibility(wrapRef);
   const tracker = useMemo(() => new ResourceTracker(), []);
   const fine = useFinePointer();
+  const [revealed, setRevealed] = useState(false);
+  const handleReady = useCallback(() => {
+    setRevealed(true);
+    onReady();
+  }, [onReady]);
   const pointer = usePointerParallax(fine);
 
   return (
@@ -240,7 +251,7 @@ export default function Workspace3D({ onReady, onFail, onHandle, showGuides, vie
           view={view}
           visible={visible}
           tracker={tracker}
-          onReady={onReady}
+          onReady={handleReady}
           onFail={onFail}
           onHandle={onHandle}
         />
@@ -260,6 +271,7 @@ export default function Workspace3D({ onReady, onFail, onHandle, showGuides, vie
             yaw={view === "stage" ? ROBOT_YAW : 0}
             animated={view === "stage"}
             visible={visible}
+            ready={revealed}
             pointer={fine ? pointer : null}
           />
         )}

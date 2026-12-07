@@ -9,9 +9,12 @@ import {
 export function makeMaterials() {
   const cream = new MeshPhysicalMaterial({
     color: "#d9cba0",
-    roughness: 0.52,
-    clearcoat: 0.25,
-    clearcoatRoughness: 0.4,
+    roughness: 0.46,
+    clearcoat: 0.32,
+    clearcoatRoughness: 0.34,
+    sheen: 0.35,
+    sheenRoughness: 0.6,
+    sheenColor: "#fff3d6",
   });
   const creamShade = new MeshPhysicalMaterial({
     color: "#c8b88e",
@@ -40,6 +43,11 @@ export function makeMaterials() {
     clearcoat: 0.3,
     clearcoatRoughness: 0.4,
   });
+  const steel = new MeshStandardMaterial({ color: "#8b8d92", roughness: 0.38, metalness: 0.9 });
+  const knob = new MeshPhysicalMaterial({ color: "#2a2b2f", roughness: 0.4, metalness: 0.2, clearcoat: 0.35, clearcoatRoughness: 0.35 });
+  const glassLip = new MeshPhysicalMaterial({ color: "#16181b", roughness: 0.16, metalness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.12 });
+  const ledDim = new MeshBasicMaterial({ color: "#2d4a37", toneMapped: false });
+  const ledAmber = new MeshBasicMaterial({ color: "#ffb25a", toneMapped: false });
   const brass = new MeshStandardMaterial({ color: "#a98443", roughness: 0.35, metalness: 0.9 });
   const led = new MeshBasicMaterial({ color: "#8dffa8", toneMapped: false });
   // Black, additive: adds only the specular reflection, so the screen behind stays clear.
@@ -53,7 +61,7 @@ export function makeMaterials() {
     depthWrite: false,
     side: DoubleSide,
   });
-  return { cream, creamShade, bezel, trim, rubber, keyGrey, keyDark, brass, led, glassReflect };
+  return { cream, creamShade, bezel, trim, rubber, keyGrey, keyDark, brass, led, glassReflect, steel, knob, glassLip, ledAmber, ledDim };
 }
 
 export type Mats = ReturnType<typeof makeMaterials>;

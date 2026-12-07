@@ -1,8 +1,15 @@
 import { Joint, V, profile } from "./joint";
 import type { RobotMaterials } from "./materials";
 
+export interface HandRig {
+  /** Four fingers, index to little, each with knuckle, middle and tip joints. */
+  fingers: Joint[][];
+  /** Thumb: base, middle and tip joints. */
+  thumb: Joint[];
+}
+
 /** Hand: cuff, palm plates, four three-phalanx fingers with pinned joints, and a three-part thumb. */
-function buildHand(hand: Joint, s: number, m: RobotMaterials) {
+function buildHand(hand: Joint, s: number, m: RobotMaterials): HandRig {
   const w = hand.world;
   const P = (x: number, y: number, z: number) => w.clone().add(V(x * s, y, z));
 
@@ -16,45 +23,67 @@ function buildHand(hand: Joint, s: number, m: RobotMaterials) {
   hand.rbox(P(0.024, -0.075, 0.016), 0.02, 0.026, 0.01, 0.004, m.graphite, [0, 0, 0], 1); // heel pad
 
   // Fingers: index to little finger. Longer in the middle, curled a little more towards the edge.
+  // Each phalanx hangs off its own joint (knuckle, middle, tip), so the hand can open and close.
+  const fingers: Joint[][] = [];
   const lengths = [0.04, 0.046, 0.043, 0.035];
   const xs = [-0.0255, -0.0085, 0.0085, 0.0255];
   xs.forEach((x, i) => {
     let y = -0.087;
     let z = 0.002;
     let angle = 0.1 + i * 0.03;
-    hand.axle(P(x, y, z), 0.0074, 0.016, m.graphite, "x", 8); // knuckle pin
+    const chain: Joint[] = [];
+    let parent = hand;
     [0.5, 0.34, 0.28].forEach((share, k) => {
+      const joint = new Joint(`${hand.name}-f${i}-${k}`, P(x, y, z), parent);
+      chain.push(joint);
       const length = lengths[i] * share * 1.5;
       const r = 0.0078 - k * 0.0007;
       const ny = y - Math.cos(angle) * length;
       const nz = z + Math.sin(angle) * length;
       const a = P(x, y, z);
       const b = P(x, ny, nz);
-      hand.capsule(a, b, r, k === 0 ? m.armorShade : m.armor, 8);
-      if (k < 2) hand.axle(b, r * 1.05, r * 2.3, m.graphite, "x", 8);
-      else hand.ball(b.clone().add(V(0, -0.0015, 0.0005)), r * 0.95, m.rubber, [1, 0.85, 1], 10); // fingertip pad
+      if (k === 0) joint.axle(a, 0.0074, 0.016, m.graphite, "x", 8); // knuckle pin
+      joint.capsule(a, b, r, k === 0 ? m.armorShade : m.armor, 8);
+      if (k === 2) joint.ball(b.clone().add(V(0, -0.0015, 0.0005)), r * 0.95, m.rubber, [1, 0.85, 1], 8); // fingertip pad
       y = ny;
       z = nz;
       angle += 0.42 + k * 0.06;
+      parent = joint;
     });
+    // Pins at the two inner joints belong to the joint they articulate.
+    chain[1].axle(chain[1].world, 0.0073, 0.0145, m.graphite, "x", 8);
+    chain[2].axle(chain[2].world, 0.0066, 0.013, m.graphite, "x", 8);
+    fingers.push(chain);
   });
 
   // Thumb: metacarpal on a ball joint, then two phalanges.
   let a = P(0.036, -0.052, 0.004);
-  hand.ball(a, 0.011, m.graphite, [1, 1, 1], 12);
-  const thumb: [number, number, number, number][] = [
+  const thumb: Joint[] = [];
+  const t0 = new Joint(`${hand.name}-t0`, a, hand);
+  t0.ball(a, 0.011, m.graphite, [1, 1, 1], 12);
+  thumb.push(t0);
+  let tparent = t0;
+  const segments: [number, number, number, number][] = [
     [0.45, -0.55, 0.3, 0.026],
     [0.25, -0.7, 0.5, 0.026],
     [0.1, -0.8, 0.55, 0.022],
   ];
-  thumb.forEach(([dx, dy, dz, len], k) => {
+  segments.forEach(([dx, dy, dz, len], k) => {
     const dir = V(dx * s, dy, dz).normalize().multiplyScalar(len);
     const b = a.clone().add(dir);
-    hand.capsule(a, b, k === 0 ? 0.0085 : 0.0075 - k * 0.0003, k === 0 ? m.armorShade : m.armor, 8);
-    if (k < 2) hand.ball(b, 0.0078, m.graphite, [1, 1, 1], 8);
-    else hand.ball(b, 0.0066, m.rubber, [1, 0.85, 1], 8);
+    const owner = k === 0 ? t0 : tparent;
+    owner.capsule(a, b, k === 0 ? 0.0085 : 0.0075 - k * 0.0003, k === 0 ? m.armorShade : m.armor, 8);
+    if (k < 2) {
+      const next = new Joint(`${hand.name}-t${k + 1}`, b, tparent);
+      next.ball(b, 0.0078, m.graphite, [1, 1, 1], 8);
+      thumb.push(next);
+      tparent = next;
+    } else {
+      tparent.ball(b, 0.0066, m.rubber, [1, 0.85, 1], 8);
+    }
     a = b;
   });
+  return { fingers, thumb };
 }
 
 /** One arm: shoulder cap, upper arm, elbow, forearm, wrist and hand. `s` is -1 or 1. */
@@ -65,7 +94,7 @@ export function buildArm(
   hand: Joint,
   s: number,
   m: RobotMaterials,
-) {
+): HandRig {
   const sh = shoulder.world;
   const el = elbow.world;
   const wr = wrist.world;
@@ -97,5 +126,5 @@ export function buildArm(
   wrist.ball(wr, 0.026, m.graphite, [1, 1, 1], 18);
   wrist.axle(V(wr.x, wr.y + 0.012, wr.z), 0.03, 0.01, m.steel, "y", 24);
 
-  buildHand(hand, s, m);
+  return buildHand(hand, s, m);
 }

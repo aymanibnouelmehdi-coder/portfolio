@@ -2,6 +2,7 @@ import { Group } from "three";
 import type { MeshBasicMaterial } from "three";
 import { disposeObject } from "../resources";
 import { buildArm } from "./arm";
+import type { HandRig } from "./arm";
 import { buildHead } from "./head";
 import { buildLeg } from "./leg";
 import { makeRobotMaterials } from "./materials";
@@ -27,6 +28,10 @@ export interface RobotRig {
   elbowR: Joint;
   wristL: Joint;
   wristR: Joint;
+  handL: Joint;
+  handR: Joint;
+  handRigL: HandRig;
+  handRigR: HandRig;
   hipL: Joint;
   hipR: Joint;
   kneeL: Joint;
@@ -65,8 +70,8 @@ export function buildRobot(): BuiltRobot {
     const elbow = new Joint(`elbow${s < 0 ? "L" : "R"}`, V(0.275 * s, 1.12, -0.01), shoulder);
     const wrist = new Joint(`wrist${s < 0 ? "L" : "R"}`, V(0.31 * s, 0.88, 0.03), elbow);
     const hand = new Joint(`hand${s < 0 ? "L" : "R"}`, V(0.31 * s, 0.88, 0.03), wrist);
-    buildArm(shoulder, elbow, wrist, hand, s, m);
-    return { shoulder, elbow, wrist };
+    const handRig = buildArm(shoulder, elbow, wrist, hand, s, m);
+    return { shoulder, elbow, wrist, hand, handRig };
   });
 
   const legs = sides.map((s) => {
@@ -89,6 +94,10 @@ export function buildRobot(): BuiltRobot {
     elbowR: arms[1].elbow,
     wristL: arms[0].wrist,
     wristR: arms[1].wrist,
+    handL: arms[0].hand,
+    handR: arms[1].hand,
+    handRigL: arms[0].handRig,
+    handRigR: arms[1].handRig,
     hipL: legs[0].hip,
     hipR: legs[1].hip,
     kneeL: legs[0].knee,

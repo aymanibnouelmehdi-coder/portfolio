@@ -13,6 +13,8 @@ export interface MotionInput {
   nod: number;
   /** 0..1, decaying flash of the neck ring after a click on an in-page link. */
   pulse: number;
+  /** Seconds since the welcome wave started, or -1 when it is not playing. */
+  greet: number;
 }
 
 /** Pose targets (radians) of one mood. `follow` is how much of the pointer gaze is used. */
@@ -43,6 +45,27 @@ const POSES: Record<Mood, Pose> = {
 
 /** Radians per unit of the 2D nod amplitude. */
 const NOD_RAD = 0.028;
+/** Welcome wave: timeline in seconds. Head first, then the arm, the hand, three waves, and back down. */
+export const GREET = {
+  total: 6.4,
+  head: [0, 0.8, 5.1, 6.1],
+  arm: [0.45, 1.9, 4.6, 6.1],
+  open: [1.35, 2.1, 4.35, 5.1],
+  waveFrom: 1.95,
+  waveTo: 4.45,
+  waves: 3,
+};
+/** Pose of the right arm while waving (radians). Tuned on screen. */
+const WAVE = { shoulderX: -0.35, shoulderZ: 0.62, elbowX: -1.95, wristX: -0.1, wristY: 1.2, wristSwing: 0.32, shoulderSway: 0.05 };
+const GREET_YAW = 0.32;
+const GREET_PITCH = -0.1;
+
+const smooth = (a: number, b: number, t: number) => {
+  const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+/** Rise over [a,b], fall over [c,d]. */
+const window4 = (k: number[], t: number) => smooth(k[0], k[1], t) * (1 - smooth(k[2], k[3], t));
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const damp = (cur: number, target: number, lambda: number, dt: number) =>
   cur + (target - cur) * (1 - Math.exp(-lambda * dt));
@@ -63,6 +86,9 @@ export type MotionSnapshot = {
   headRotX: number;
   headRotZ: number;
   frames: number;
+  greet: number;
+  wristRotZ: number;
+  shoulderRotZ: number;
 };
 
 /**
@@ -86,6 +112,8 @@ export class RobotMotion {
   private mood: Mood = "following";
   /** 0..1, how much of the rest posture is still in the pose (drives the slow wake-up). */
   private restAmt = 0;
+  /** 0..1, how much control the welcome wave has; eases out when interrupted. */
+  private greetLive = 0;
   frames = 0;
 
   constructor(rig: RobotRig, glow: { opacity: number }) {
@@ -121,10 +149,23 @@ export class RobotMotion {
       pitchT = base.pitch;
     }
 
+    const gt = input.greet;
+    this.greetLive = damp(this.greetLive, gt >= 0 && !resting ? 1 : 0, 3, dt);
+    const gl = this.greetLive;
+    const wHead = gt >= 0 ? window4(GREET.head, gt) * gl : 0;
+    yawT += (GREET_YAW - yawT) * 0.8 * wHead;
+    pitchT += (GREET_PITCH - pitchT) * 0.8 * wHead;
+
+    // Targets without the idle sway decide whether the pose is "moving" (full frame rate);
+    // the sway itself is slow and tiny, so it is rendered at the throttled breathing rate.
+    const yawBase = yawT;
+    const pitchBase = pitchT;
     // Tiny idle head movement, only while awake: about one degree.
     const idle = resting ? 0 : 1;
-    yawT += idle * (0.016 * Math.sin(time * 0.37) + 0.01 * Math.sin(time * 0.91 + 1));
-    pitchT += idle * 0.01 * Math.sin(time * 0.53 + 2);
+    const swayYaw = idle * (0.016 * Math.sin(time * 0.37) + 0.01 * Math.sin(time * 0.91 + 1));
+    const swayPitch = idle * 0.01 * Math.sin(time * 0.53 + 2);
+    yawT += swayYaw;
+    pitchT += swayPitch;
 
     const follows = settling ? 2 : input.hasPointer ? 6 : 3;
     this.yaw = damp(this.yaw, yawT, resting ? ease : follows, dt);
@@ -158,18 +199,75 @@ export class RobotMotion {
     rig.shoulderR.group.rotation.z = -this.drop - lift;
     rig.elbowL.group.rotation.x = -this.elbow;
     rig.elbowR.group.rotation.x = -this.elbow;
+    // The welcome wave layers over these (see applyGreeting), so start each frame from the base.
+    rig.shoulderR.group.rotation.x = 0;
+    rig.wristR.group.rotation.set(0, 0, 0);
     this.glow.opacity = this.glowOpacity;
+    const waving = this.applyGreeting(gt, gl, s);
+    if (waving) return true;
 
     return (
-      Math.abs(yawT - this.yaw) > 0.002 ||
-      Math.abs(pitchT - this.pitch) > 0.002 ||
+      Math.abs(yawBase - (this.yaw - swayYaw)) > 0.004 ||
+      Math.abs(pitchBase - (this.pitch - swayPitch)) > 0.004 ||
       Math.abs(base.roll - this.roll) > 0.002 ||
       Math.abs(base.lean - this.lean) > 0.002 ||
       Math.abs(base.drop - this.drop) > 0.001 ||
       Math.abs(base.breath - this.breath) > 0.01 ||
       Math.abs(base.glow + input.pulse * 0.3 - this.glowOpacity) > 0.004 ||
-      input.nod !== 0
+      input.nod !== 0 ||
+      input.greet >= 0 ||
+      this.greetLive > 0.002
     );
+  }
+
+  /** Layers the welcome wave over the base pose on the right arm and hand. */
+  private applyGreeting(t: number, live: number, breath: number): boolean {
+    const { rig } = this;
+    const hand = rig.handRigR;
+    if (t < 0 && live < 0.002) {
+      // Fingers back to the neutral hand: only touched while the wave leaves a trace.
+      if (this.waveDirty) this.relaxHand(0);
+      this.waveDirty = false;
+      return false;
+    }
+    this.waveDirty = true;
+    const wArm = (t >= 0 ? window4(GREET.arm, t) : 0) * live;
+    const wOpen = (t >= 0 ? window4(GREET.open, t) : 0) * live;
+    const swing =
+      t >= GREET.waveFrom
+        ? Math.sin(((t - GREET.waveFrom) / ((GREET.waveTo - GREET.waveFrom) / GREET.waves)) * Math.PI * 2) *
+          smooth(GREET.waveFrom, GREET.waveFrom + 0.45, t) *
+          (1 - smooth(GREET.waveTo - 0.5, GREET.waveTo, t))
+        : 0;
+    const lerp = (a: number, b: number, w: number) => a + (b - a) * w;
+    const sR = rig.shoulderR.group.rotation;
+    sR.x = lerp(sR.x, WAVE.shoulderX, wArm);
+    sR.z = lerp(sR.z, WAVE.shoulderZ + WAVE.shoulderSway * swing, wArm);
+    const eR = rig.elbowR.group.rotation;
+    eR.x = lerp(eR.x, WAVE.elbowX, wArm);
+    const wR = rig.wristR.group.rotation;
+    wR.x = lerp(wR.x, WAVE.wristX, wArm);
+    wR.z = lerp(wR.z, WAVE.wristSwing * swing, wArm);
+    wR.y = lerp(wR.y, WAVE.wristY, wArm);
+    this.relaxHand(wOpen, swing);
+    void hand;
+    void breath;
+    return t >= 0 || live > 0.002;
+  }
+
+  private waveDirty = false;
+
+  /** Open hand: fingers extend and spread a little; 0 restores the base curl. */
+  private relaxHand(open: number, swing = 0) {
+    const h = this.rig.handRigR;
+    h.fingers.forEach((chain, i) => {
+      const ripple = Math.sin(swing * 1.2 + i * 0.5) * 0.04 * open;
+      chain[0].group.rotation.set(0.22 * open + ripple, 0, (i - 1.5) * -0.07 * open);
+      chain[1].group.rotation.x = 0.34 * open + ripple;
+      chain[2].group.rotation.x = 0.26 * open + ripple;
+    });
+    h.thumb[0].group.rotation.set(0.1 * open, 0, -0.35 * open);
+    h.thumb[1].group.rotation.x = 0.2 * open;
   }
 
   snapshot(): MotionSnapshot {
@@ -190,6 +288,9 @@ export class RobotMotion {
       headRotX: rig.head.group.rotation.x,
       headRotZ: rig.head.group.rotation.z,
       frames: this.frames,
+      greet: this.greetLive,
+      wristRotZ: rig.wristR.group.rotation.z,
+      shoulderRotZ: rig.shoulderR.group.rotation.z,
     };
   }
 }

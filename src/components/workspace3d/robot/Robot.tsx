@@ -7,7 +7,7 @@ import { workspaceStore } from "../../workspace/workspaceStore";
 import { getTestHook } from "../testHook";
 import { buildRobot } from "./buildRobot";
 import type { BuiltRobot } from "./buildRobot";
-import { RobotMotion } from "./motion";
+import { GREET, RobotMotion } from "./motion";
 
 /** Frame interval while only breathing: the pose barely changes, so no need for 60 fps. */
 const BREATH_FRAME_MS = 40;
@@ -19,6 +19,9 @@ export interface RobotPointer {
   x: MotionValue<number>;
   y: MotionValue<number>;
 }
+
+/** The welcome wave plays once per page load, whatever remounts the scene. */
+let greeted = false;
 
 interface Nod {
   start: number;
@@ -36,15 +39,20 @@ function RobotAnimator({
   built,
   pointer,
   visible,
+  ready,
 }: {
   built: BuiltRobot;
   pointer: RobotPointer | null;
   visible: boolean;
+  ready: boolean;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const motion = useMemo(() => new RobotMotion(built.rig, built.glow), [built]);
   const nod = useRef<Nod | null>(null);
   const pulse = useRef(0);
+  const greet = useRef<{ start: number } | null>(null);
+  const freeze = useRef<number | null>(null);
+  const wasMoving = useRef(false);
   const seen = useRef(false);
   const timer = useRef(0);
   const tmp = useMemo(() => new Vector3(), []);
@@ -56,7 +64,18 @@ function RobotAnimator({
       nod.current = { start: performance.now(), keys, duration };
       invalidate();
     };
-    const intro = window.setTimeout(() => startNod(INTRO_NOD.keys, INTRO_NOD.duration), INTRO_NOD.delayMs);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The greeting waits for the stage to be revealed (fade-in), so visitors see all of it.
+    const intro = window.setTimeout(() => {
+      if (greeted || reduced) {
+        if (!greeted) startNod(INTRO_NOD.keys, INTRO_NOD.duration);
+        return;
+      }
+      if (document.hidden || workspaceStore.getState().resting) return;
+      greeted = true;
+      greet.current = { start: performance.now() };
+      invalidate();
+    }, ready ? INTRO_NOD.delayMs - 600 : 60_000);
     const unsubscribe = workspaceStore.subscribe(() => {
       const s = workspaceStore.getState();
       if (s.sectionTick !== last.current.section) startNod(NOD.keys, NOD.duration);
@@ -71,7 +90,7 @@ function RobotAnimator({
       window.clearTimeout(intro);
       unsubscribe();
     };
-  }, [invalidate]);
+  }, [invalidate, ready]);
 
   // Pointer: the springs live in framer-motion; each change asks for a frame.
   useEffect(() => {
@@ -92,11 +111,23 @@ function RobotAnimator({
 
   useEffect(() => {
     const hook = getTestHook();
-    if (hook) hook.robot = () => motion.snapshot();
+    if (hook) {
+      hook.robot = () => motion.snapshot();
+      // Test-only: start the wave now, or freeze it at a given time (seconds); null releases.
+      hook.greet = (t?: number | null) => {
+        if (typeof t === "number") freeze.current = t;
+        else if (t === null) freeze.current = null;
+        else greet.current = { start: performance.now() };
+        invalidate();
+      };
+    }
     return () => {
-      if (hook) hook.robot = undefined;
+      if (hook) {
+        hook.robot = undefined;
+        hook.greet = undefined;
+      }
     };
-  }, [motion]);
+  }, [motion, invalidate]);
 
   useFrame((state, delta) => {
     window.clearTimeout(timer.current);
@@ -130,6 +161,16 @@ function RobotAnimator({
     pulse.current *= Math.exp(-dt / 0.45);
     if (pulse.current < 0.01) pulse.current = 0;
 
+    let greetT = -1;
+    if (freeze.current !== null) greetT = freeze.current;
+    else if (greet.current) {
+      greetT = (now - greet.current.start) / 1000;
+      if (greetT > GREET.total) {
+        greet.current = null;
+        greetT = -1;
+      }
+    }
+
     const moving = motion.step(dt, state.clock.elapsedTime, {
       mood,
       gazeX,
@@ -137,8 +178,14 @@ function RobotAnimator({
       hasPointer: Boolean(pointer) && seen.current,
       nod: nodValue,
       pulse: pulse.current,
+      greet: greetT,
     });
-    if (motion.frames % SHADOW_EVERY === 0) state.gl.shadowMap.needsUpdate = true;
+    // Shadow: refreshed every few frames while the pose changes, and once when it comes
+    // to rest. Breathing alone is too small to be worth a second pass.
+    if ((moving && motion.frames % SHADOW_EVERY === 0) || (!moving && wasMoving.current)) {
+      state.gl.shadowMap.needsUpdate = true;
+    }
+    wasMoving.current = moving;
 
     if (moving) state.invalidate();
     else {
@@ -162,6 +209,7 @@ export function Robot({
   yaw,
   pointer = null,
   visible = true,
+  ready = true,
   animated = false,
 }: {
   position: [number, number, number];
@@ -169,6 +217,7 @@ export function Robot({
   yaw: number;
   pointer?: RobotPointer | null;
   visible?: boolean;
+  ready?: boolean;
   animated?: boolean;
 }) {
   const built = useMemo(() => buildRobot(), []);
@@ -177,7 +226,7 @@ export function Robot({
   return (
     <group position={position} rotation={[0, yaw, 0]} scale={scale}>
       <primitive object={built.root} />
-      {animated && <RobotAnimator built={built} pointer={pointer} visible={visible} />}
+      {animated && <RobotAnimator built={built} pointer={pointer} visible={visible} ready={ready} />}
     </group>
   );
 }

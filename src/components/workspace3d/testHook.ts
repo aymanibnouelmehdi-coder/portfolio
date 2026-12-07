@@ -8,6 +8,8 @@ export interface TestHook {
   /** Text currently shown on the 3D screen. */
   screenLines?: () => string[];
   /** Current pose of the robot (angles in radians), once it is animated. */
+  /** Starts the welcome wave, or freezes it at a time in seconds (null releases). */
+  greet?: (t?: number | null) => void;
   robot?: () => Record<string, number | string>;
 }
 

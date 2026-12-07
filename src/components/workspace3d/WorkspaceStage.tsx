@@ -50,8 +50,10 @@ function Layer2D() {
 }
 
 /**
- * 2D first, always: it is the poster. Once the browser is idle the 3D chunk is
- * fetched and faded in over it; when it has settled the 2D layer is dropped.
+ * The 3D scene on supported desktops. The frame keeps its square footprint
+ * while the chunk loads, so nothing shifts, and the canvas fades in once it is
+ * lit and sized. There is no 2D poster here: the old 2D robot is only ever
+ * shown by the 2D mode, which is the fallback for failures and unsupported devices.
  */
 function Stage3D({
   guides,
@@ -69,9 +71,8 @@ function Stage3D({
   // and handled, instead of surfacing as a render error and an unhandled rejection.
   const [loaded, setLoaded] = useState<{ View: ComponentType<Workspace3DProps> } | null>(null);
   const [ready, setReady] = useState(false);
-  const [settled, setSettled] = useState(false);
 
-  useEffect(() => whenIdle(() => setArmed(true)), []);
+  useEffect(() => whenIdle(() => setArmed(true), 300), []);
 
   useEffect(() => {
     if (!armed) return;
@@ -89,23 +90,10 @@ function Stage3D({
     };
   }, [armed, onFail]);
 
-  useEffect(() => {
-    if (!ready) return;
-    const id = window.setTimeout(() => setSettled(true), FADE_MS + 100);
-    return () => window.clearTimeout(id);
-  }, [ready]);
-
   const handleReady = useCallback(() => setReady(true), []);
 
   return (
-    <Frame
-      caption={
-        settled
-          ? "A 3D desk terminal and a robot that follows the pointer."
-          : "A 2D desk scene. Move the pointer over it."
-      }
-    >
-      {!settled && <Layer2D />}
+    <Frame caption="A 3D desk terminal and a robot that follows the pointer.">
       {loaded && (
         <Boundary onError={onFail}>
           <Suspense fallback={null}>

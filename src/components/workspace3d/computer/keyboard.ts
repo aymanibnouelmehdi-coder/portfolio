@@ -2,6 +2,8 @@ import {
   BoxGeometry,
   CanvasTexture,
   CatmullRomCurve3,
+  CylinderGeometry,
+  SphereGeometry,
   DoubleSide,
   Group,
   InstancedMesh,
@@ -17,7 +19,7 @@ import {
   Vector3,
 } from "three";
 import type { BufferGeometry, Material } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { makeWedge } from "./geometry";
 import type { Mats } from "./materials";
 
@@ -137,15 +139,32 @@ function makeLegends(keys: PlacedKey[], total: number, fontFamily: string) {
   return plane;
 }
 
-/** A keycap: rounded, narrower at the top, like a real sculpted key. */
+/**
+ * A sculpted keycap: tapered walls, softly rounded, with a shallow dish in the
+ * top. A 3x3 grid on the top face is enough to carry the dish and the chamfer.
+ */
 function makeKeycap(): BufferGeometry {
-  const geometry = new RoundedBoxGeometry(KEY.w, KEY.h, KEY.d, 1, 0.0032);
+  let geometry: BufferGeometry = new BoxGeometry(KEY.w, KEY.h, KEY.d, 3, 1, 3);
+  geometry.deleteAttribute("normal");
+  geometry.deleteAttribute("uv");
+  geometry = mergeVertices(geometry, 1e-6);
   const pos = geometry.attributes.position;
+  const hw = KEY.w / 2;
+  const hd = KEY.d / 2;
   for (let i = 0; i < pos.count; i += 1) {
-    const t = (pos.getY(i) + KEY.h / 2) / KEY.h;
-    const s = 1 - 0.2 * t;
-    pos.setX(i, pos.getX(i) * s);
-    pos.setZ(i, pos.getZ(i) * s);
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const t = (y + KEY.h / 2) / KEY.h;
+    let s = 1 - 0.2 * t;
+    const outer = Math.abs(x) > hw * 0.9 || Math.abs(z) > hd * 0.9;
+    // Chamfer: the outer ring of the top face is pulled in and down.
+    if (t > 0.99 && outer) s *= 0.9;
+    pos.setX(i, x * s);
+    pos.setZ(i, z * s);
+    // Dish: the four inner points of the top face sit lower.
+    if (t > 0.99 && !outer) pos.setY(i, y - 0.0011);
+    else if (t > 0.99) pos.setY(i, y - 0.0003);
   }
   geometry.computeVertexNormals();
   return geometry;
@@ -206,6 +225,24 @@ export function buildKeyboard(m: Mats, fontFamily: string) {
   const legends = makeLegends(keys, total, fontFamily);
   legends.position.y = KEY.h + 0.0012;
   deck.add(legends);
+
+  // Status LEDs (num, caps, scroll) above the cursor pad, and screws on the front lip.
+  const ledGeo = new SphereGeometry(0.0021, 10, 6);
+  [-0.012, 0, 0.012].forEach((dx, i) => {
+    const led = new Mesh(ledGeo, i === 0 ? m.led : m.ledDim);
+    led.position.set(total / 2 - 0.036 + dx, KEY.h * 0.2, -3 * PITCH + 0.002);
+    deck.add(led);
+  });
+  const front = [-0.27, 0.27].map((x) => {
+    const s = mesh(new CylinderGeometry(0.0042, 0.0042, 0.0022, 16), m.steel, false);
+    s.rotation.x = Math.PI / 2;
+    s.position.set(x, 0.026, KB.zFront + 0.0002);
+    return s;
+  });
+  g.add(...front);
+  const trimLine = mesh(new BoxGeometry(KB.width - 0.04, 0.0014, 0.0014), m.brass, false);
+  trimLine.position.set(0, 0.043, KB.zFront + 0.0015);
+  g.add(trimLine);
 
   // Cable from the back of the keyboard to the pedestal.
   const cable = new TubeGeometry(
