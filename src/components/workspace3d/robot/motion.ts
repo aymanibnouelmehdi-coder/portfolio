@@ -167,7 +167,7 @@ export class RobotMotion {
     yawT += swayYaw;
     pitchT += swayPitch;
 
-    const follows = settling ? 2 : input.hasPointer ? 6 : 3;
+    const follows = settling ? 2 : input.hasPointer ? 12 : 3;
     this.yaw = damp(this.yaw, yawT, resting ? ease : follows, dt);
     this.pitch = damp(this.pitch, pitchT, resting ? ease : follows, dt);
     this.roll = damp(this.roll, base.roll, ease, dt);

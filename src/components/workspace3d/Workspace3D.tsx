@@ -81,6 +81,9 @@ function makeShadowTexture() {
   return texture;
 }
 
+/** Pointer spring for the 3D head: still critically damped (no overshoot), about 3x quicker than the 2D one. */
+const HEAD_SPRING = { stiffness: 300, damping: 30, mass: 0.6 };
+
 function Floor({ tracker, dark }: { tracker: ResourceTracker; dark: boolean }) {
   const texture = useMemo(() => makeShadowTexture(), []);
 
@@ -249,7 +252,7 @@ export default function Workspace3D({ onReady, onFail, onHandle, showGuides, vie
     setRevealed(true);
     onReady();
   }, [onReady]);
-  const pointer = usePointerParallax(fine);
+  const pointer = usePointerParallax(fine, HEAD_SPRING);
 
   return (
     <div ref={wrapRef} className="h-full w-full" aria-hidden="true">

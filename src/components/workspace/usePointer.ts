@@ -20,11 +20,14 @@ export function useFinePointer() {
  * Smoothed pointer position in -1..1 relative to the viewport centre.
  * Motion values only: no React re-render on pointer movement.
  */
-export function usePointerParallax(enabled: boolean) {
+export function usePointerParallax(
+  enabled: boolean,
+  spring: { stiffness: number; damping: number; mass: number } = { stiffness: 90, damping: 20, mass: 0.6 },
+) {
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
-  const x = useSpring(rawX, { stiffness: 90, damping: 20, mass: 0.6 });
-  const y = useSpring(rawY, { stiffness: 90, damping: 20, mass: 0.6 });
+  const x = useSpring(rawX, spring);
+  const y = useSpring(rawY, spring);
 
   useEffect(() => {
     if (!enabled) {
