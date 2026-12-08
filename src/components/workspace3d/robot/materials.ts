@@ -9,17 +9,17 @@ import {
 /** Materials of the robot. The cyan ring is the only emissive part. */
 export function makeRobotMaterials() {
   const armor = new MeshPhysicalMaterial({
-    color: "#e3e3de",
-    roughness: 0.3,
-    clearcoat: 1,
-    clearcoatRoughness: 0.14,
+    color: "#dcdcd6",
+    roughness: 0.34,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.2,
     side: DoubleSide,
   });
   const armorShade = new MeshPhysicalMaterial({
-    color: "#cfd0cb",
-    roughness: 0.36,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.2,
+    color: "#c8c9c4",
+    roughness: 0.4,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.25,
     side: DoubleSide,
   });
   const helmet = new MeshPhysicalMaterial({
@@ -37,7 +37,7 @@ export function makeRobotMaterials() {
     clearcoat: 1,
     clearcoatRoughness: 0,
   });
-  const graphite = new MeshStandardMaterial({ color: "#33363c", roughness: 0.42, metalness: 0.85 });
+  const graphite = new MeshStandardMaterial({ color: "#3a3d44", roughness: 0.48, metalness: 0.65 });
   const dark = new MeshStandardMaterial({ color: "#15171b", roughness: 0.6, metalness: 0.5 });
   const steel = new MeshStandardMaterial({ color: "#8d949e", roughness: 0.3, metalness: 0.95 });
   const rubber = new MeshStandardMaterial({ color: "#0e0f11", roughness: 0.85 });

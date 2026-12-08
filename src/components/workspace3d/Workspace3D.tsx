@@ -91,26 +91,40 @@ function Floor({ tracker, dark }: { tracker: ResourceTracker; dark: boolean }) {
 
   return (
     <>
-      {/* Soft contact shade under the computer, plus a tighter, darker one right at its feet. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[COMPUTER_X, 0.002, 0.05]} scale={[1, 0.8, 1]}>
-        <circleGeometry args={[1.7, 64]} />
-        <meshBasicMaterial map={texture} transparent opacity={dark ? 0.55 : 0.5} depthWrite={false} toneMapped={false} />
+      {/* Contact shade: kept inside the visible span (about +-1.7 m at this depth) so its
+          faded rim never reaches the canvas edge. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[COMPUTER_X, 0.002, 0.1]} scale={[1, 0.75, 1]}>
+        <circleGeometry args={[1.0, 64]} />
+        <meshBasicMaterial map={texture} transparent opacity={dark ? 0.55 : 0.55} depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[COMPUTER_X, 0.003, 0.25]} scale={[1, 0.62, 1]}>
-        <circleGeometry args={[1.05, 48]} />
-        <meshBasicMaterial map={texture} transparent opacity={dark ? 0.7 : 0.85} depthWrite={false} toneMapped={false} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[COMPUTER_X, 0.003, 0.22]} scale={[1, 0.6, 1]}>
+        <circleGeometry args={[0.8, 48]} />
+        <meshBasicMaterial map={texture} transparent opacity={dark ? 0.65 : 0.75} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ROBOT_X, 0.0025, 0.05]} scale={[1, 0.7, 1]}>
-        <circleGeometry args={[0.85, 48]} />
-        <meshBasicMaterial map={texture} transparent opacity={dark ? 0.7 : 0.8} depthWrite={false} toneMapped={false} />
+        <circleGeometry args={[0.8, 48]} />
+        <meshBasicMaterial map={texture} transparent opacity={dark ? 0.65 : 0.6} depthWrite={false} toneMapped={false} />
       </mesh>
-      {/* Cast shadow of the key light, on an otherwise invisible floor. */}
+      {/* Cast shadow of the key light. Its alpha is faded with distance from the middle of
+          the stage, so the shadow dissolves instead of being cut by the plane or the canvas. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
         <planeGeometry args={[7, 7]} />
-        <shadowMaterial transparent opacity={dark ? 0.4 : 0.34} />
+        <shadowMaterial transparent opacity={dark ? 0.38 : 0.3} onBeforeCompile={fadeShadow} />
       </mesh>
     </>
   );
+}
+
+function fadeShadow(shader: { vertexShader: string; fragmentShader: string }) {
+  shader.vertexShader = shader.vertexShader
+    .replace("void main() {", "varying vec3 vStageW;\nvoid main() {")
+    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvStageW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+  shader.fragmentShader = shader.fragmentShader
+    .replace("void main() {", "varying vec3 vStageW;\nvoid main() {")
+    .replace(
+      "gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );",
+      "float r = length(vec2(vStageW.x / 1.55, (vStageW.z + 0.3) / 1.5));\n\tgl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) * (1.0 - smoothstep(0.5, 1.0, r)) );",
+    );
 }
 
 /** Provisional volumes (metres) for the computer and the robot. Debug only. */
