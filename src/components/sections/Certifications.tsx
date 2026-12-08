@@ -6,6 +6,9 @@ import {
   certificatePdfExists,
 } from "../../data/certifications";
 import { ArrowUpRight } from "lucide-react";
+import { Panel } from "../ui/Panel";
+import { MetaLabel } from "../ui/MetaLabel";
+import { StatusDot } from "../ui/StatusDot";
 
 export function Certifications() {
   const completed = certifications.filter((cert) => cert.status === "completed");
@@ -13,38 +16,37 @@ export function Certifications() {
 
   return (
     <Section id="certifications">
-      <SectionHeader index="04" label="Study" title="Courses open on the desk.">
+      <SectionHeader index="04" label="Credentials" title="Courses open on the desk.">
         Cisco Networking Academy and university coursework. Completed credentials will be listed
         here with a way to verify them, once they exist.
       </SectionHeader>
 
-      {completed.length > 0 && (
-        <div className="mt-12">
-          <h3 className="font-serif text-2xl text-fg">Completed</h3>
-          <ul className="mt-4 border-t border-line">
+      <div className="mt-12">
+        <MetaLabel tone="accent">Verified credentials</MetaLabel>
+        {completed.length > 0 ? (
+          <ul className="mt-4 grid gap-5 md:grid-cols-2">
             {completed.map((cert) => (
-              <li key={cert.id} className="border-b border-line py-6">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <Panel as="li" key={cert.id}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-lg font-medium text-fg">{cert.name}</h4>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-2">
-                    Completed
-                  </p>
+                  <span className="inline-flex items-center gap-2">
+                    <StatusDot />
+                    <MetaLabel as="span" tone="accent">Completed</MetaLabel>
+                  </span>
                 </div>
                 <p className="mt-1 text-sm text-muted">
                   {cert.issuer}
                   {cert.issuedDate ? ` · ${cert.issuedDate}` : ""}
                 </p>
-                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{cert.description}</p>
-                {cert.skills.length > 0 && (
-                  <p className="mt-3 text-sm text-fg">{cert.skills.join(" · ")}</p>
-                )}
-                <div className="mt-3 flex flex-wrap gap-4 text-sm">
+                <p className="mt-3 text-sm leading-relaxed text-muted">{cert.description}</p>
+                {cert.skills.length > 0 && <p className="mt-3 text-sm text-fg">{cert.skills.join(" · ")}</p>}
+                <div className="mt-4 flex flex-wrap gap-4 border-t border-line pt-4 text-sm">
                   {cert.credentialUrl && (
                     <a
                       href={cert.credentialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-fg underline decoration-line underline-offset-4"
+                      className="inline-flex items-center gap-1 text-fg underline decoration-line-strong underline-offset-4 hover:text-accent"
                     >
                       Verify <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
@@ -54,35 +56,44 @@ export function Certifications() {
                       href={cert.certificatePdf}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-fg underline decoration-line underline-offset-4"
+                      className="inline-flex items-center gap-1 text-fg underline decoration-line-strong underline-offset-4 hover:text-accent"
                     >
                       View PDF <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
                   )}
-                  {cert.credentialId && (
-                    <span className="font-mono text-xs text-faint">ID {cert.credentialId}</span>
-                  )}
+                  {cert.credentialId && <span className="font-mono text-xs text-faint">ID {cert.credentialId}</span>}
                 </div>
-              </li>
+              </Panel>
             ))}
           </ul>
-        </div>
-      )}
+        ) : (
+          <p className="mt-4 rounded-md border border-dashed border-line-strong px-5 py-6 text-sm text-muted">
+            None yet. Each completed credential will appear here with its verification link and ID.
+          </p>
+        )}
+      </div>
 
       <div className="mt-12">
-        <h3 className="font-serif text-2xl text-fg">In progress</h3>
-        <ul className="mt-4 border-t border-line">
+        <MetaLabel tone="amber">In progress</MetaLabel>
+        <ul className="mt-4 grid gap-5 md:grid-cols-2">
           {[...inProgressCerts, ...coursesInProgress].map((item) => (
-            <li key={item.id} className="grid gap-3 border-b border-line py-6 md:grid-cols-12">
-              <div className="md:col-span-8">
-                <h4 className="text-lg font-medium text-fg">{item.name}</h4>
-                <p className="mt-1 text-sm text-muted">{item.issuer}</p>
-                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{item.description}</p>
+            <Panel as="li" key={item.id}>
+              <div className="flex items-center gap-2">
+                <StatusDot tone="amber" />
+                <MetaLabel as="span">{item.issuer}</MetaLabel>
               </div>
-              <p className="text-sm text-fg md:col-span-4 md:text-right">
-                {item.skills.join(" · ")}
-              </p>
-            </li>
+              <h4 className="mt-3 text-lg font-medium text-fg">{item.name}</h4>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{item.description}</p>
+              {item.skills.length > 0 && (
+                <ul className="mt-4 flex flex-wrap gap-2" aria-label="Topics">
+                  {item.skills.map((skill) => (
+                    <li key={skill} className="rounded border border-line-strong px-2 py-0.5 font-mono text-xs text-fg">
+                      {skill}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
           ))}
         </ul>
       </div>

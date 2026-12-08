@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
-import { ThemeToggle } from "../ui/ThemeToggle";
+import { StatusDot } from "../ui/StatusDot";
 import { profile } from "../../data/profile";
 import { useActiveSection } from "../../hooks/useActiveSection";
 
@@ -8,7 +8,7 @@ const navItems = [
   { href: "#about", label: "About" },
   { href: "#skills", label: "Skills" },
   { href: "#projects", label: "Projects" },
-  { href: "#certifications", label: "Study" },
+  { href: "#certifications", label: "Credentials" },
   { href: "#contact", label: "Contact" },
 ];
 
@@ -46,17 +46,22 @@ export function Header() {
     <header
       className={`sticky top-0 z-50 border-b transition-colors ${
         isScrolled || isMobileOpen
-          ? "border-line bg-canvas/90 backdrop-blur-md"
+          ? "border-line bg-canvas/85 backdrop-blur-md"
           : "border-transparent bg-transparent"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center px-5 sm:px-8">
-        <a href="#hero" className="font-serif text-lg tracking-tight text-fg">
-          {profile.firstName}
-          <span className="text-accent">.</span>
+        <a href="#hero" className="inline-flex items-center gap-3 font-display text-lg font-semibold tracking-tight text-fg">
+          <span>
+            {profile.firstName}
+            <span className="text-accent">.</span>
+          </span>
+          <span className="hidden items-center gap-2 border-l border-line-strong pl-3 font-mono text-[10px] font-normal uppercase tracking-[0.16em] text-faint lg:inline-flex">
+            <StatusDot pulse /> Lab online
+          </span>
         </a>
 
-        <nav className="ml-auto mr-3 hidden items-center gap-1 md:flex" aria-label="Main">
+        <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label="Main">
           {navItems.map((item) => {
             const active = activeSection === item.href;
             return (
@@ -64,8 +69,8 @@ export function Header() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "true" : undefined}
-                className={`rounded-full px-3 py-2 text-sm transition-colors ${
-                  active ? "text-fg" : "text-muted hover:text-fg"
+                className={`relative px-3 py-2 text-sm transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:transition-colors ${
+                  active ? "text-fg after:bg-accent" : "text-muted after:bg-transparent hover:text-fg"
                 }`}
               >
                 {item.label}
@@ -74,11 +79,10 @@ export function Header() {
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
-          <ThemeToggle />
+        <div className="ml-auto flex items-center gap-2 md:hidden">
           <button
             type="button"
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line text-fg md:hidden"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-fg"
             onClick={() => setIsMobileOpen((open) => !open)}
             aria-label={isMobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={isMobileOpen}
@@ -103,8 +107,8 @@ export function Header() {
                 href={item.href}
                 onClick={() => setIsMobileOpen(false)}
                 aria-current={active ? "true" : undefined}
-                className={`block rounded-lg px-2 py-3 text-base ${
-                  active ? "text-fg" : "text-muted"
+                className={`block border-l px-3 py-3 text-base ${
+                  active ? "border-accent text-fg" : "border-transparent text-muted"
                 }`}
               >
                 {item.label}
